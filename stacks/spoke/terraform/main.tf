@@ -41,8 +41,35 @@ module "network_security_group" {
   tags             = var.tags
 }
 
+// Module: nat_gateway
+// Purpose: Outbound internet access for the two Databricks subnets (host and container). The workspace runs with
+// secure cluster connectivity (no public IPs), so cluster nodes have no other route out: the NAT gateway gives them
+// a fixed public egress IP for PyPI/Maven/etc. Standard SKU with a non-zonal Standard public IP, created by the module.
+module "nat_gateway" {
+  source           = "Azure/avm-res-network-natgateway/azurerm"
+  version          = "0.4.0"
+  enable_telemetry = var.enable_telemetry
+  location         = var.location
+  parent_id        = module.resource_group.resource_id
+  name             = "${module.naming.nat_gateway.slug}-${local.name_suffix}"
+  sku_name         = "Standard"
+  tags             = var.tags
+
+  public_ips = {
+    ip_1 = {
+      name = "${module.naming.public_ip.slug}-nat-${local.name_suffix}"
+    }
+  }
+  public_ip_configuration = {
+    ip_1 = {
+      sku   = "Standard"
+      zones = []
+    }
+  }
+}
+
 // Module: virtual_network
-// Purpose: Spoke virtual network (/22) with two /26 Databricks subnets (host and container), a /25 Databricks gateway subnet and a /26 subnet for
+// Purpose: Spoke virtual network (/22) with two /26 Databricks subnets (host and container, both using the NAT gateway for outbound), a /25 Databricks gateway subnet and a /26 subnet for
 // private endpoints. Peered to the hub in both directions (the reverse peering is created in the hub VNet's group).
 module "virtual_network" {
   source           = "Azure/avm-res-network-virtualnetwork/azurerm"
@@ -61,6 +88,9 @@ module "virtual_network" {
     databricks_host = {
       name             = local.subnet_names.databricks_host
       address_prefixes = [local.subnet_prefixes.databricks_host]
+      nat_gateway = {
+        id = module.nat_gateway.resource_id
+      }
       network_security_group = {
         id = module.network_security_group.resource_id
       }
@@ -74,6 +104,9 @@ module "virtual_network" {
     databricks_container = {
       name             = local.subnet_names.databricks_container
       address_prefixes = [local.subnet_prefixes.databricks_container]
+      nat_gateway = {
+        id = module.nat_gateway.resource_id
+      }
       network_security_group = {
         id = module.network_security_group.resource_id
       }
