@@ -14,6 +14,6 @@ tf_state_container_name       = "infra"
 spoke_state_key               = "stacks/spoke/terraform/dev.tfstate"
 
 app_name             = "my-app"
-app_dataadmins_group = "dataadmins"
-app_users_group      = "dataadmins"
+app_dataadmins_group = "databricks_admins"
+app_users_group      = "databricks_admins"
 
