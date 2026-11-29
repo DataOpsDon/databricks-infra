@@ -76,3 +76,13 @@ output "databricks_gateway_subnet_id" {
   description = "The resource ID of the Databricks private network gateway subnet (/25)"
   value       = module.virtual_network.subnets["databricks_gateway"].resource_id
 }
+
+output "nat_gateway_id" {
+  description = "The resource ID of the NAT gateway attached to the Databricks host and container subnets"
+  value       = module.nat_gateway.resource_id
+}
+
+output "nat_gateway_public_ip_addresses" {
+  description = "Public egress IP addresses of the NAT gateway (allow-list these at external services)"
+  value       = { for k, v in module.nat_gateway.public_ip_resource : k => v.ip_address }
+}
