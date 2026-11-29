@@ -82,7 +82,7 @@ output "nat_gateway_id" {
   value       = module.nat_gateway.resource_id
 }
 
-output "nat_gateway_public_ip_addresses" {
-  description = "Public egress IP addresses of the NAT gateway (allow-list these at external services)"
-  value       = { for k, v in module.nat_gateway.public_ip_resource : k => v.ip_address }
+output "nat_gateway_public_ip_ids" {
+  description = "Resource IDs of the NAT gateway public IPs. The AVM module does not export the address itself: read it with `az network public-ip show --ids <id> --query ipAddress` to allow-list the egress IP."
+  value       = { for k, v in module.nat_gateway.public_ip_resource : k => v.id }
 }
