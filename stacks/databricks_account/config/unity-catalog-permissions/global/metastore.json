@@ -1,0 +1,13 @@
+{
+  "changes": [
+    {
+      "principal": "databricks_metastore_admins",
+      "add": [
+        "CREATE_CATALOG",
+        "CREATE_EXTERNAL_LOCATION",
+        "CREATE_STORAGE_CREDENTIAL",
+        "MANAGE_ALLOWLIST"
+      ]
+    }
+  ]
+}
