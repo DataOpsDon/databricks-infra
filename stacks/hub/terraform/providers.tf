@@ -5,7 +5,7 @@ terraform {
     }
     fabric = {
       source  = "microsoft/fabric"
-      version = "1.11.0"
+      version = "1.16.0"
     }
   }
   backend "azurerm" {}
