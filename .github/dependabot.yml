@@ -1,21 +1,25 @@
 version: 2
+
+# One combined PR for everything (AVM modules, providers, GitHub Actions).
+multi-ecosystem-groups:
+  infrastructure:
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+
 updates:
   - package-ecosystem: "terraform"
     directories:
       - "/stacks/*/terraform"
       - "/stacks/databricks_app/terraform/modules/*"
       - "/templates/modules/*"
-    schedule:
-      interval: "weekly"
-    groups:
-      avm-modules:
-        patterns:
-          - "Azure/avm-*"
-    labels:
-      - "dependencies"
-      - "avm"
+    patterns:
+      - "*"
+    multi-ecosystem-group: "infrastructure"
 
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
+    patterns:
+      - "*"
+    multi-ecosystem-group: "infrastructure"
