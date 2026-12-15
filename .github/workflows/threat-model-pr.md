@@ -138,6 +138,7 @@ jobs:
             echo "- Run: $RUN_URL"
             echo "- PR: $GITHUB_SERVER_URL/$REPO/pull/$PR"
             echo "- Generated: $(date -u +%Y-%m-%dT%H:%MZ)"
+            echo "- Full baseline report: $GITHUB_SERVER_URL/$REPO/wiki/Threat-Model-Baseline"
             echo "- Gate: $(cat tm/status | tr a-z A-Z)"
             echo
             echo "## Summary"; echo; counts; echo
@@ -151,6 +152,61 @@ jobs:
             awk '/^<details>/{skip=1} !skip{print} /^<\/details>/{skip=0}' tm/comments.txt | grep -v '^<!-- gh-aw'
           } > tm/report.md
 
+      - name: Checkout base branch (trusted baseline report)
+        if: always()
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          path: base
+          persist-credentials: false
+
+      - name: Convert baseline threat model report to wiki pages
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          latest=$(ls -d base/threat-model-*/ 2>/dev/null | sort | tail -1 || true)
+          [ -n "$latest" ] || { echo "No baseline report folder on the base branch."; exit 0; }
+          latest=${latest%/}; folder=$(basename "$latest")
+          mkdir -p tm/baseline
+          B=Threat-Model-Baseline
+          conv() {
+            sed -E \
+              -e "s#\]\(0-assessment\.md#](${B}#g" \
+              -e "s#\]\(0\.1-architecture\.md#](${B}-Architecture#g" \
+              -e "s#\]\(1-threatmodel\.md#](${B}-DFD#g" \
+              -e "s#\]\(1\.1-threatmodel\.mmd\)#](${B}-DFD-Diagram)#g" \
+              -e "s#\]\(1\.2-threatmodel-summary\.mmd\)#](${B}-DFD-Summary)#g" \
+              -e "s#\]\(2-stride-analysis\.md#](${B}-STRIDE#g" \
+              -e "s#\]\(3-findings\.md#](${B}-Findings#g" \
+              -e "s#\]\(threat-inventory\.json\)#](${GITHUB_SERVER_URL}/${REPO}/blob/${BASE:-develop}/${folder}/threat-inventory.json)#g" \
+              "$1"
+          }
+          { echo "> Baseline STRIDE-A threat model from \`$folder\` on \`${BASE:-develop}\` (full skill run). Per-PR reviews: [Threat-Model-Latest](Threat-Model-Latest)."; echo; conv "$latest/0-assessment.md"; } > "tm/baseline/${B}.md"
+          conv "$latest/0.1-architecture.md" > "tm/baseline/${B}-Architecture.md"
+          conv "$latest/1-threatmodel.md"    > "tm/baseline/${B}-DFD.md"
+          conv "$latest/2-stride-analysis.md" > "tm/baseline/${B}-STRIDE.md"
+          conv "$latest/3-findings.md"       > "tm/baseline/${B}-Findings.md"
+          for pair in "1.1-threatmodel.mmd:DFD-Diagram:DFD diagram" "1.2-threatmodel-summary.mmd:DFD-Summary:DFD summary diagram"; do
+            src=${pair%%:*}; rest=${pair#*:}; name=${rest%%:*}; title=${rest#*:}
+            [ -f "$latest/$src" ] || continue
+            { echo "# $title"; echo; echo '```mermaid'; cat "$latest/$src"; echo; echo '```'; } > "tm/baseline/${B}-${name}.md"
+          done
+          cat > tm/baseline/_Sidebar.md <<EOF
+          **Threat model**
+          - [Latest PR review](Threat-Model-Latest)
+          - [Baseline: assessment](${B})
+          - [Architecture](${B}-Architecture)
+          - [DFD](${B}-DFD)
+          - [STRIDE-A analysis](${B}-STRIDE)
+          - [Findings](${B}-Findings)
+          EOF
+          sed -i 's/^ *//' tm/baseline/_Sidebar.md
+          cp tm/baseline/_Sidebar.md tm/baseline/Home-index.md
+          ls tm/baseline
+
       - name: Publish report to wiki
         if: always() && hashFiles('tm/report.md') != ''
         continue-on-error: true
@@ -163,6 +219,12 @@ jobs:
           echo "::add-mask::$auth"
           git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git clone --depth=1 "https://github.com/${REPO}.wiki.git" wiki
+          if [ -d tm/baseline ]; then
+            cp tm/baseline/Threat-Model-Baseline*.md tm/baseline/_Sidebar.md wiki/ 2>/dev/null || true
+            if [ "$(wc -l < wiki/Home.md 2>/dev/null || echo 0)" -lt 5 ]; then
+              { echo "Welcome to the databricks-infra wiki!"; echo; cat tm/baseline/Home-index.md; } > wiki/Home.md
+            fi
+          fi
           cp tm/report.md "wiki/Threat-Model-PR-${PR}.md"
           cp tm/report.md wiki/Threat-Model-Latest.md
           cd wiki
