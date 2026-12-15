@@ -8,3 +8,7 @@
 /.github/              @dataopsdon/databricks-infra-platform-admin
 /bootstrap/           @dataopsdon/databricks-infra-platform-admin
 /CODEOWNERS           @dataopsdon/databricks-infra-platform-admin
+/.github/scripts/      @dataopsdon/databricks-infra-platform-admin
+/.claude/skills/       @dataopsdon/databricks-infra-platform-admin
+/threat-model/         @dataopsdon/databricks-infra-platform-admin
+/threat-model-*/       @dataopsdon/databricks-infra-platform-admin
