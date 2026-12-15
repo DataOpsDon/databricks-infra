@@ -261,7 +261,7 @@ safe-outputs:
   create-issue:
     title-prefix: "[threat-model] "
     labels: [threat-model, security]
-    max: 10
+    max: 25
     group: true
     expires: 90
 ---
@@ -342,18 +342,21 @@ findings, so do not write those names. If you completed the full skill analysis,
 human-readable report as `/tmp/gh-aw/repo-memory/default/Threat-Model-Full-PR-<number>.md` (hyphenated
 filename, `[[Page-Name]]` links). Skip this step if you did not run the full skill.
 
-## Step 5 – Raise findings on the issue board
+## Step 5 – Raise every finding on the issue board
 
-Call `create-issue` for each **new** Critical or Important finding (maximum 10; roll up the rest into
-the PR comment). Give each a `temporary_id` of the form `aw_` + 3–8 alphanumerics (for example
-`aw_tm01`). Each issue includes:
+Call `create-issue` for **every new finding of every severity** (Critical, Important, Moderate and
+Low), up to the maximum of 25 per run; if there are more, file the highest severities first and roll
+the rest up into the PR comment. Give each a `temporary_id` of the form `aw_` + 3–8 alphanumerics
+(for example `aw_tm01`). Each issue includes:
 
-- Title: `<FIND-ID> <severity>: <short title>`
+- Title: `<FIND-ID> <severity>: <short title>`, where `<severity>` is exactly `Critical`, `Important`,
+  `Moderate` or `Low`.
 - Body: description, STRIDE-A category, component and file/line references, attack scenario,
-  recommended mitigation, and a link back to the PR.
-- Do not create issues for waived, resolved or Low/Moderate findings.
-- Before creating one, search open issues labelled `threat-model` for the same finding ID and skip it
-  if it already exists.
+  recommended mitigation, a link back to the PR, and a line saying whether it blocks merge
+  (Critical and Important block; Moderate and Low do not).
+- Do not create issues for waived, resolved or `still_present` findings.
+- Before creating one, search open issues labelled `threat-model` for the same finding (same file and
+  same problem, not only the same ID, since IDs change between runs) and skip it if one exists.
 
 ## Step 6 – Present findings on the PR (last call)
 
