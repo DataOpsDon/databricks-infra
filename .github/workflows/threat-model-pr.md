@@ -23,6 +23,7 @@ network:
 tools:
   github:
     toolsets: [default]
+    min-integrity: unapproved
   bash: ["cat", "ls", "find", "grep", "head", "tail", "wc", "sort", "jq", "git diff", "git log", "git show", "git rev-parse", "git status"]
   edit:
 safe-outputs:
