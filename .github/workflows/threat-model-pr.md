@@ -71,15 +71,16 @@ jobs:
 
           # Findings: hidden marker in this run's PR comment written by the agent.
           f="$(mktemp)"
-          gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[] | select(.body | contains("actions/runs/'"$RUN_ID"'")) | .body' > comments.txt 2>/dev/null || true
-          sed -n 's/.*<!-- tm-findings: \(.*\) -->.*/\1/p' comments.txt | tail -1 > "$f"
+          gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("actions/runs/'"$RUN_ID"'")) | .body' > comments.txt 2>/dev/null || true
+          # Last fenced block with info string tm-findings (HTML comments are stripped by gh-aw, code fences are not).
+          awk '/^```tm-findings[[:space:]]*$/{b="";inb=1;next} inb&&/^```[[:space:]]*$/{inb=0;last=b;next} inb{b=b $0 "\n"} END{printf "%s", last}' comments.txt | jq -c . > "$f" 2>/dev/null || : > "$f"
           if ! { [ -s "$f" ] && jq -e '.findings | type == "array"' "$f" >/dev/null 2>&1; }; then
             # Legitimate no-op: agent decided nothing security-relevant changed, and we agree.
             sec=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' | grep -v -E '\.md$|^\.github/ISSUE_TEMPLATE/' | wc -l)
             if [ "$sec" -eq 0 ]; then
               echo "**PASSED: docs-only change, no threat model needed.**" >> "$GITHUB_STEP_SUMMARY"; exit 0
             fi
-            fail "No tm-findings marker was found in this run's PR comment, so the review is incomplete. Failing closed (see the agent job log)."
+            fail "No tm-findings block was found in this run's PR comment, so the review is incomplete. Failing closed (see the agent job log)."
           fi
 
           # Waivers come from the BASE branch so a PR cannot waive its own findings.
@@ -168,9 +169,18 @@ the session. Do not skip a step because the change looks small.
 
 A workflow step reads your findings to build the job summary and to **fail the run** when unwaived
 Critical or Important findings exist. If it cannot find them the run fails, so this is not optional.
-Append it, on ONE line, to the end of your `add_comment` body in Step 6 as an HTML comment:
-`<!-- tm-findings: {"findings":[...]} -->`. Also write the same JSON to
-`threat-model-output/findings.json`.
+Put it at the end of your `add_comment` body in Step 6 inside a collapsed block, exactly like this
+(the fence info string must be `tm-findings`; do NOT use an HTML comment, those are stripped):
+
+<details><summary>Machine-readable findings (used by the gate)</summary>
+
+```tm-findings
+{"findings":[...]}
+```
+
+</details>
+
+Also write the same JSON to `threat-model-output/findings.json`.
 
 Shape:
 
@@ -216,7 +226,7 @@ Call `add-comment` once on the triggering PR (this must be your final tool call)
 - A table of findings: ID, severity, STRIDE category, component, title, affected file.
 - Short remediation guidance for each Critical and Important finding.
 - Links to the issues from Step 5, written as `#aw_tm01` using the same temporary IDs.
-- The one-line `<!-- tm-findings: ... -->` marker from Step 3 as the last line.
+- The `tm-findings` collapsed block from Step 3 as the last thing in the body.
 
 Keep it under ~60 lines; do not paste the full report. End with links to the wiki page
 (`https://github.com/${{ github.repository }}/wiki/Threat-Model-Latest`) and the run page (the
