@@ -18,6 +18,10 @@ module "naming" {
 
 
 
+<<<<<<< HEAD
+
+=======
+>>>>>>> origin/develop
 // Module: storage_credential
 // Purpose: Unity Catalog storage credential backed by the spoke's Databricks access connector.
 module "storage_credential" {
