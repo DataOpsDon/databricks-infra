@@ -41,12 +41,12 @@ post-steps:
 jobs:
   threat_model_gate:
     name: Threat model gate
-    needs: [agent, detection, safe_outputs]
+    needs: [agent, detection, safe_outputs, push_repo_memory]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
       pull-requests: read
       issues: read
     env:
@@ -55,64 +55,125 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       BASE: ${{ github.event.pull_request.base.ref }}
       RUN_ID: ${{ github.run_id }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - name: Evaluate findings, write job summary, fail on unwaived Critical/Important
+      - name: Collect findings and build report
         shell: bash
         run: |
           set -uo pipefail
-          fail() {
-            echo "::error title=Threat model::$1"
-            echo "**FAILED: $1**" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          }
-          echo "## Threat model result" >> "$GITHUB_STEP_SUMMARY"
-          echo >> "$GITHUB_STEP_SUMMARY"
-          [ -n "$PR" ] || { echo "Manual run, no PR to gate." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          mkdir -p tm
+          echo incomplete > tm/status
+          S="$GITHUB_STEP_SUMMARY"
+          echo "## Threat model result" >> "$S"
+          echo >> "$S"
+          if [ -z "$PR" ]; then
+            echo "Manual run, no PR to gate." >> "$S"; echo skip > tm/status; exit 0
+          fi
 
-          # Findings: hidden marker in this run's PR comment written by the agent.
-          f="$(mktemp)"
-          gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("actions/runs/'"$RUN_ID"'")) | .body' > comments.txt 2>/dev/null || true
-          # Last fenced block with info string tm-findings (HTML comments are stripped by gh-aw, code fences are not).
-          awk '/^```tm-findings[[:space:]]*$/{b="";inb=1;next} inb&&/^```[[:space:]]*$/{inb=0;last=b;next} inb{b=b $0 "\n"} END{printf "%s", last}' comments.txt | jq -c . > "$f" 2>/dev/null || : > "$f"
-          if ! { [ -s "$f" ] && jq -e '.findings | type == "array"' "$f" >/dev/null 2>&1; }; then
-            # Legitimate no-op: agent decided nothing security-relevant changed, and we agree.
+          # Findings: fenced tm-findings block in this run's PR comment (bot-authored only).
+          gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("actions/runs/'"$RUN_ID"'")) | .body' > tm/comments.txt 2>/dev/null || true
+          awk '/^```tm-findings[[:space:]]*$/{b="";inb=1;next} inb&&/^```[[:space:]]*$/{inb=0;last=b;next} inb{b=b $0 "\n"} END{printf "%s", last}' tm/comments.txt | jq -c . > tm/findings.json 2>/dev/null || : > tm/findings.json
+          if ! { [ -s tm/findings.json ] && jq -e '.findings | type == "array"' tm/findings.json >/dev/null 2>&1; }; then
+            rm -f tm/findings.json
             sec=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' | grep -v -E '\.md$|^\.github/ISSUE_TEMPLATE/' | wc -l)
             if [ "$sec" -eq 0 ]; then
-              echo "**PASSED: docs-only change, no threat model needed.**" >> "$GITHUB_STEP_SUMMARY"; exit 0
+              echo "**PASSED: docs-only change, no threat model needed.**" >> "$S"; echo pass > tm/status; exit 0
             fi
-            fail "No tm-findings block was found in this run's PR comment, so the review is incomplete. Failing closed (see the agent job log)."
+            echo "**FAILED: no tm-findings block was found in this run's PR comment, so the review is incomplete.** Check the agent job log." >> "$S"
+            exit 0
           fi
 
           # Waivers come from the BASE branch so a PR cannot waive its own findings.
           waived=$(gh api "repos/$REPO/contents/threat-model/waivers.json?ref=$BASE" -H "Accept: application/vnd.github.raw" 2>/dev/null \
             | jq -c '[.waivers // [] | .[] | .id]' 2>/dev/null) || waived='[]'
           [ -n "$waived" ] || waived='[]'
+          if ! jq --argjson w "$waived" '[.findings[]
+              | select(((.severity // "") | ascii_downcase) as $s | $s == "critical" or $s == "important")
+              | select((.status // "new") | ascii_downcase | IN("resolved","waived") | not)
+              | select(.id as $i | $w | index($i) | not)]' tm/findings.json > tm/blocking.json; then
+            echo "**FAILED: findings contain a malformed entry.**" >> "$S"; exit 0
+          fi
+          n=$(jq 'length' tm/blocking.json)
+          if [ "$n" -gt 0 ]; then echo fail > tm/status; else echo pass > tm/status; fi
 
-          blocking=$(jq --argjson w "$waived" '[.findings[]
-            | select(((.severity // "") | ascii_downcase) as $s | $s == "critical" or $s == "important")
-            | select((.status // "new") | ascii_downcase | IN("resolved","waived") | not)
-            | select(.id as $i | $w | index($i) | not)]' "$f") || fail "findings contain a malformed entry. Failing closed."
-          n=$(jq 'length' <<<"$blocking")
-          {
+          counts() {
             echo "| Severity | Count |"
             echo "| --- | --- |"
-            for s in Critical Important Moderate Low; do
-              c=$(jq --arg s "$s" '[.findings[] | select(((.severity // "") | ascii_downcase) == ($s | ascii_downcase))] | length' "$f")
-              echo "| $s | $c |"
+            for sev in Critical Important Moderate Low; do
+              c=$(jq --arg s "$sev" '[.findings[] | select(((.severity // "") | ascii_downcase) == ($s | ascii_downcase))] | length' tm/findings.json)
+              echo "| $sev | $c |"
             done
-            echo
-            echo "### All findings"
-            echo
+          }
+          table() {
             echo "| ID | Severity | Status | STRIDE | Component | Title | File |"
             echo "| --- | --- | --- | --- | --- | --- | --- |"
-            jq -r '.findings[] | "| \(.id) | \(.severity) | \(.status // "new") | \(.stride // "") | \(.component // "") | \((.title // "") | gsub("\\|";"/")) | \(.file // "") |"' "$f"
+            jq -r '.findings[] | "| \(.id) | \(.severity) | \(.status // "new") | \(.stride // "") | \(.component // "") | \((.title // "") | gsub("\\|";"/")) | \(.file // "") |"' tm/findings.json
+          }
+          {
+            counts; echo; echo "### All findings"; echo; table; echo
+            if [ "$n" -gt 0 ]; then echo "**FAILED: $n Critical/Important finding(s) must be fixed or waived.**"; else echo "**PASSED: no unwaived Critical/Important findings.**"; fi
             echo
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$n" -gt 0 ]; then
-            jq -r '.[] | "::error title=Threat model \(.id) (\(.severity))::\(.title) [\(.file // "n/a")]"' <<<"$blocking"
-            fail "$n Critical/Important finding(s) must be fixed or waived (threat-model/waivers.json on the base branch)."
-          fi
-          echo "**PASSED: no unwaived Critical/Important findings.**" >> "$GITHUB_STEP_SUMMARY"
+            echo "Wiki: $GITHUB_SERVER_URL/$REPO/wiki/Threat-Model-PR-$PR | Artifact: \`threat-model-gate-report\` on this run"
+          } >> "$S"
+
+          # Wiki / artifact report, built from the findings (independent of the agent).
+          {
+            echo "# Threat model: PR #$PR"
+            echo
+            echo "- Run: $RUN_URL"
+            echo "- PR: $GITHUB_SERVER_URL/$REPO/pull/$PR"
+            echo "- Generated: $(date -u +%Y-%m-%dT%H:%MZ)"
+            echo "- Gate: $(cat tm/status | tr a-z A-Z)"
+            echo
+            echo "## Summary"; echo; counts; echo
+            if [ "$n" -gt 0 ]; then
+              echo "## Action required (fix or waive before merge)"; echo
+              jq -r '.[] | "- **\(.id)** (\(.severity), \(.stride // "?")): \(.title) in `\(.file // "n/a")`"' tm/blocking.json
+              echo
+            fi
+            echo "## All findings"; echo; table; echo
+            echo "## Reviewer notes (from the PR comment)"; echo
+            awk '/^<details>/{skip=1} !skip{print} /^<\/details>/{skip=0}' tm/comments.txt | grep -v '^<!-- gh-aw'
+          } > tm/report.md
+
+      - name: Publish report to wiki
+        if: always() && hashFiles('tm/report.md') != ''
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone --depth=1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" wiki
+          cp tm/report.md "wiki/Threat-Model-PR-${PR}.md"
+          cp tm/report.md wiki/Threat-Model-Latest.md
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then echo "wiki unchanged"; exit 0; fi
+          git commit -m "Threat model report for PR #${PR} (run ${RUN_ID})"
+          git push || { git pull --rebase && git push; }
+
+      - name: Upload report artifact
+        if: always() && hashFiles('tm/status') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: threat-model-gate-report
+          path: tm/
+          retention-days: 90
+
+      - name: Gate
+        if: always()
+        shell: bash
+        run: |
+          st=$(cat tm/status 2>/dev/null || echo incomplete)
+          case "$st" in
+            pass|skip) exit 0 ;;
+            fail)
+              jq -r '.[] | "::error title=Threat model \(.id) (\(.severity))::\(.title) [\(.file // "n/a")]"' tm/blocking.json
+              echo "::error title=Threat model::$(jq 'length' tm/blocking.json) Critical/Important finding(s) must be fixed or waived (threat-model/waivers.json on the base branch)."
+              exit 1 ;;
+            *) echo "::error title=Threat model::No usable findings were produced, so the review is incomplete. Failing closed."; exit 1 ;;
+          esac
 safe-outputs:
   add-comment:
     max: 1
@@ -192,17 +253,12 @@ Shape:
 - Include every finding at every severity (use `{"findings":[]}` when there are none). Never omit or
   downgrade a finding to make the run pass.
 
-## Step 4 – Publish the report to the wiki
+## Step 4 – Full report to the wiki (optional, after Steps 2 to 3)
 
-Write the full human-readable report as Markdown into `/tmp/gh-aw/repo-memory/default/` (exactly
-these names, not `notes.md`; this is the only way they reach the wiki), then verify with
-`ls /tmp/gh-aw/repo-memory/default/`:
-
-- `Threat-Model-Latest.md`: the latest report for `develop`-bound work, overwritten each run, starting
-  with a findings table (ID, severity, STRIDE, component, owner action) and an "Action required"
-  section for Critical/Important findings.
-- `Threat-Model-PR-<number>.md`: the same report for this PR, so history is kept per PR.
-- Use wiki link syntax (`[[Page-Name]]`) and hyphenated filenames.
+The workflow itself publishes `Threat-Model-Latest` and `Threat-Model-PR-<number>` to the wiki from your
+findings, so do not write those names. If you completed the full skill analysis, also write the full
+human-readable report as `/tmp/gh-aw/repo-memory/default/Threat-Model-Full-PR-<number>.md` (hyphenated
+filename, `[[Page-Name]]` links). Skip this step if you did not run the full skill.
 
 ## Step 5 – Raise findings on the issue board
 
