@@ -1,0 +1,73 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
+flowchart LR
+    classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
+    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
+    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
+
+    PlatformEngineer["PlatformEngineer"]:::external
+    AzureAD["AzureAD"]:::external
+    AzureResourceManager["AzureResourceManager"]:::external
+    DatabricksAccountConsole["DatabricksAccountConsole"]:::external
+
+    subgraph DeveloperWorkstation["Developer Workstation"]
+        DevTooling(("DevTooling<br/>(DevContainer, PlatformScripts, BootstrapTerraform)")):::process
+    end
+    subgraph GitHub["GitHub"]
+        GitHubRepository[("GitHubRepository")]:::datastore
+        CICD(("CICD<br/>(StackWorkflows, SharedCICDPipeline)")):::process
+    end
+    subgraph AzureManagement["Azure Management Plane"]
+        DeployManagedIdentity(("DeployManagedIdentity")):::process
+        TerraformStateStorage[("TerraformStateStorage")]:::datastore
+    end
+    subgraph HubNetwork["Hub VNet"]
+        HubDatabricksWorkspace(("HubDatabricksWorkspace")):::process
+        HubAccess(("HubAccess<br/>(HubBastion, HubPrivateDNSResolver)")):::process
+    end
+    subgraph SpokeNetwork["Spoke VNet"]
+        SpokeDatabricksWorkspace(("SpokeDatabricksWorkspace")):::process
+        SpokeCompute(("SpokeCompute<br/>(DatabricksAccessConnector, DatabricksApp)")):::process
+        SpokeStorage[("SpokeStorage<br/>(SpokeDataLake, SpokeCSVStorage)")]:::datastore
+    end
+    subgraph SharedNetwork["Shared VNet"]
+        SharedVMs(("SharedVMs<br/>(SharedJumpbox, SharedSQLVM)")):::process
+    end
+
+    PlatformEngineer <-->|"SDF01: VS Code and terminal"| DevTooling
+    DevTooling <-->|"SDF02: git, gh API"| GitHubRepository
+    PlatformEngineer <-->|"SDF03: PR review, approvals"| GitHubRepository
+    GitHubRepository <-->|"SDF04: Events and checkout"| CICD
+    CICD <-->|"SDF05: OIDC exchange"| AzureAD
+    CICD <-->|"SDF06: State"| TerraformStateStorage
+    CICD <-->|"SDF07: ARM"| AzureResourceManager
+    CICD <-->|"SDF08: Account API"| DatabricksAccountConsole
+    CICD <-->|"SDF09: Workspace API"| SpokeDatabricksWorkspace
+    AzureAD <-->|"SDF10: Federated trust"| DeployManagedIdentity
+    DevTooling <-->|"SDF11: Creates identities"| DeployManagedIdentity
+    DevTooling <-->|"SDF12: Creates state account"| TerraformStateStorage
+    DevTooling <-->|"SDF13: CLI cleanup"| SpokeDatabricksWorkspace
+    DevTooling <-->|"SDF14: az CLI"| AzureResourceManager
+    PlatformEngineer <-->|"SDF15: Bastion"| HubAccess
+    HubAccess <-->|"SDF16: RDP over peering"| SharedVMs
+    SharedVMs <-->|"SDF17: Private endpoint"| SpokeDatabricksWorkspace
+    SharedVMs <-->|"SDF18: Private endpoint"| HubDatabricksWorkspace
+    PlatformEngineer <-->|"SDF19: Public sign-in"| SpokeDatabricksWorkspace
+    SpokeDatabricksWorkspace <-->|"SDF20: Credential and app"| SpokeCompute
+    SpokeCompute <-->|"SDF21: ABFSS"| SpokeStorage
+    SpokeDatabricksWorkspace <-->|"SDF22: ABFSS and Blob"| SpokeStorage
+    SpokeDatabricksWorkspace <-->|"SDF23: SSO"| AzureAD
+    HubDatabricksWorkspace <-->|"SDF24: SSO"| AzureAD
+    SharedVMs <-->|"SDF25: DNS"| HubAccess
+    SpokeDatabricksWorkspace <-->|"SDF26: DNS"| HubAccess
+    SharedVMs <-->|"SDF27: AADLogin"| AzureAD
+    PlatformEngineer <-->|"SDF28: Public sign-in"| HubDatabricksWorkspace
+    SpokeDatabricksWorkspace <-->|"SDF29: Control plane"| DatabricksAccountConsole
+
+    style DeveloperWorkstation fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style GitHub fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style AzureManagement fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style HubNetwork fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style SpokeNetwork fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style SharedNetwork fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+
+    linkStyle default stroke:#666666,stroke-width:2px

@@ -1,0 +1,86 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'background': '#ffffff', 'primaryColor': '#ffffff', 'lineColor': '#666666' }}}%%
+flowchart LR
+    classDef process fill:#6baed6,stroke:#2171b5,stroke-width:2px,color:#000000
+    classDef external fill:#fdae61,stroke:#d94701,stroke-width:2px,color:#000000
+    classDef datastore fill:#74c476,stroke:#238b45,stroke-width:2px,color:#000000
+
+    PlatformEngineer["PlatformEngineer"]:::external
+    AzureAD["AzureAD"]:::external
+    AzureResourceManager["AzureResourceManager"]:::external
+    DatabricksAccountConsole["DatabricksAccountConsole"]:::external
+
+    subgraph DeveloperWorkstation["Developer Workstation"]
+        BootstrapTerraform(("BootstrapTerraform")):::process
+        DevContainer(("DevContainer")):::process
+        PlatformScripts(("PlatformScripts")):::process
+    end
+    subgraph GitHub["GitHub"]
+        GitHubRepository[("GitHubRepository")]:::datastore
+        StackWorkflows(("StackWorkflows")):::process
+        SharedCICDPipeline(("SharedCICDPipeline")):::process
+    end
+    subgraph AzureManagement["Azure Management Plane"]
+        DeployManagedIdentity(("DeployManagedIdentity")):::process
+        TerraformStateStorage[("TerraformStateStorage")]:::datastore
+    end
+    subgraph HubNetwork["Hub VNet"]
+        HubDatabricksWorkspace(("HubDatabricksWorkspace")):::process
+        HubBastion(("HubBastion")):::process
+        HubPrivateDNSResolver(("HubPrivateDNSResolver")):::process
+    end
+    subgraph SpokeNetwork["Spoke VNet"]
+        SpokeDatabricksWorkspace(("SpokeDatabricksWorkspace")):::process
+        DatabricksAccessConnector(("DatabricksAccessConnector")):::process
+        DatabricksApp(("DatabricksApp")):::process
+        SpokeDataLake[("SpokeDataLake")]:::datastore
+        SpokeCSVStorage[("SpokeCSVStorage")]:::datastore
+    end
+    subgraph SharedNetwork["Shared VNet"]
+        SharedJumpbox(("SharedJumpbox")):::process
+        SharedSQLVM(("SharedSQLVM")):::process
+    end
+
+    PlatformEngineer <-->|"DF01: VS Code / terminal"| DevContainer
+    DevContainer <-->|"DF02: HTTPS (git, gh, GH_TOKEN)"| GitHubRepository
+    PlatformEngineer <-->|"DF03: HTTPS (GitHub UI)"| GitHubRepository
+    GitHubRepository <-->|"DF04: GitHub events"| StackWorkflows
+    StackWorkflows <-->|"DF05: GitHub reusable workflow call"| SharedCICDPipeline
+    SharedCICDPipeline <-->|"DF06: HTTPS (OIDC token exchange)"| AzureAD
+    SharedCICDPipeline <-->|"DF07: HTTPS (Azure Blob, Entra ID)"| TerraformStateStorage
+    SharedCICDPipeline <-->|"DF08: HTTPS (ARM REST)"| AzureResourceManager
+    SharedCICDPipeline <-->|"DF09: HTTPS (Databricks account API)"| DatabricksAccountConsole
+    SharedCICDPipeline <-->|"DF10: HTTPS (Databricks workspace API)"| SpokeDatabricksWorkspace
+    AzureAD <-->|"DF11: Federated credential trust"| DeployManagedIdentity
+    BootstrapTerraform <-->|"DF12: HTTPS (ARM REST)"| DeployManagedIdentity
+    BootstrapTerraform <-->|"DF13: HTTPS (GitHub API, ghPAT)"| GitHubRepository
+    BootstrapTerraform <-->|"DF14: HTTPS (ARM and Blob)"| TerraformStateStorage
+    PlatformScripts <-->|"DF15: HTTPS (Databricks CLI profile)"| SpokeDatabricksWorkspace
+    PlatformScripts <-->|"DF16: HTTPS (az CLI)"| AzureResourceManager
+    PlatformEngineer <-->|"DF17: HTTPS 443 (portal or native client tunnel)"| HubBastion
+    HubBastion <-->|"DF18: RDP over VNet peering"| SharedJumpbox
+    HubBastion <-->|"DF19: RDP and IP connect over VNet peering"| SharedSQLVM
+    SharedJumpbox <-->|"DF20: HTTPS (private endpoint)"| SpokeDatabricksWorkspace
+    SharedJumpbox <-->|"DF21: HTTPS (private endpoint)"| HubDatabricksWorkspace
+    PlatformEngineer <-->|"DF22: HTTPS 443 (public endpoint)"| SpokeDatabricksWorkspace
+    SpokeDatabricksWorkspace <-->|"DF23: Azure managed identity"| DatabricksAccessConnector
+    DatabricksAccessConnector <-->|"DF24: HTTPS (ABFSS, managed identity)"| SpokeDataLake
+    SpokeDatabricksWorkspace <-->|"DF25: HTTPS (ABFSS)"| SpokeDataLake
+    SpokeDatabricksWorkspace <-->|"DF26: HTTPS (Blob)"| SpokeCSVStorage
+    DatabricksApp <-->|"DF27: HTTPS (SQL warehouse, OBO)"| SpokeDatabricksWorkspace
+    SpokeDatabricksWorkspace <-->|"DF28: HTTPS (OIDC SSO)"| AzureAD
+    HubDatabricksWorkspace <-->|"DF29: HTTPS (OIDC SSO)"| AzureAD
+    SharedJumpbox <-->|"DF30: DNS 53"| HubPrivateDNSResolver
+    SpokeDatabricksWorkspace <-->|"DF31: DNS 53"| HubPrivateDNSResolver
+    SharedJumpbox <-->|"DF32: HTTPS (AADLogin)"| AzureAD
+    SharedSQLVM <-->|"DF33: HTTPS (AADLogin)"| AzureAD
+    PlatformEngineer <-->|"DF34: HTTPS 443 (public endpoint)"| HubDatabricksWorkspace
+    SpokeDatabricksWorkspace <-->|"DF35: HTTPS (control plane)"| DatabricksAccountConsole
+
+    style DeveloperWorkstation fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style GitHub fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style AzureManagement fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style HubNetwork fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style SpokeNetwork fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+    style SharedNetwork fill:none,stroke:#e31a1c,stroke-width:3px,stroke-dasharray: 5 5
+
+    linkStyle default stroke:#666666,stroke-width:2px

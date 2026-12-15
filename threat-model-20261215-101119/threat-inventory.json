@@ -1,0 +1,3171 @@
+{
+  "schema_version": "1.0",
+  "report_folder": "threat-model-20261215-101119",
+  "commit": "b886e75",
+  "commit_date": "2026-12-12 15:34:58 +0000",
+  "branch": "main",
+  "repository": "https://github.com/DataOpsDon/databricks-infra.git",
+  "analysis_timestamp": "2026-12-15 10:23:58",
+  "model": "claude-sonnet-5-5",
+  "components": [
+    {
+      "id": "AzureAD",
+      "display": "AzureAD",
+      "type": "external_service",
+      "tmt_type": "SE.EI.TMCore.AuthProvider",
+      "boundary": "External",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "scripts/setup-github-oidc.ps1"
+      ],
+      "source_directories": [
+        "scripts/"
+      ],
+      "fingerprint": {
+        "component_type": "external_service",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "scripts/setup-github-oidc.ps1"
+        ],
+        "source_directories": [
+          "scripts/"
+        ],
+        "class_names": [
+          "AzureAD"
+        ],
+        "namespace": "scripts/",
+        "config_keys": [
+          "AZURE_TENANT_ID",
+          "AZURE_CLIENT_ID"
+        ],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [
+          "HubDatabricksWorkspace",
+          "SharedCICDPipeline",
+          "SharedJumpbox",
+          "SharedSQLVM",
+          "SpokeDatabricksWorkspace"
+        ],
+        "outbound_to": [
+          "DeployManagedIdentity"
+        ],
+        "protocols": [
+          "Federated",
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "AzureResourceManager",
+      "display": "AzureResourceManager",
+      "type": "external_service",
+      "tmt_type": "SE.EI.TMCore.Megaservice",
+      "boundary": "External",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/hub/terraform/providers.tf"
+      ],
+      "source_directories": [
+        "stacks/"
+      ],
+      "fingerprint": {
+        "component_type": "external_service",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/hub/terraform/providers.tf"
+        ],
+        "source_directories": [
+          "stacks/"
+        ],
+        "class_names": [
+          "AzureResourceManager"
+        ],
+        "namespace": "stacks/",
+        "config_keys": [
+          "AZURE_SUBSCRIPTION_ID"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "hashicorp/azurerm"
+        ],
+        "inbound_from": [
+          "PlatformScripts",
+          "SharedCICDPipeline"
+        ],
+        "outbound_to": [],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "BootstrapTerraform",
+      "display": "BootstrapTerraform",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.OSProcess",
+      "boundary": "DeveloperWorkstation",
+      "boundary_kind": "MachineBoundary",
+      "aliases": [],
+      "source_files": [
+        "bootstrap/terraform/config.yaml",
+        "bootstrap/terraform/README.md"
+      ],
+      "source_directories": [
+        "bootstrap/terraform/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "MachineBoundary",
+        "source_files": [
+          "bootstrap/terraform/config.yaml",
+          "bootstrap/terraform/README.md"
+        ],
+        "source_directories": [
+          "bootstrap/terraform/"
+        ],
+        "class_names": [
+          "BootstrapTerraform"
+        ],
+        "namespace": "bootstrap/terraform/",
+        "config_keys": [
+          "ghPAT",
+          "cicdPlatform"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "ign"
+        ],
+        "inbound_from": [],
+        "outbound_to": [
+          "DeployManagedIdentity",
+          "GitHubRepository",
+          "TerraformStateStorage"
+        ],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "DatabricksAccessConnector",
+      "display": "DatabricksAccessConnector",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "SpokeNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/spoke/terraform/main.tf",
+        "templates/modules/uc_storage_credential/main.tf"
+      ],
+      "source_directories": [
+        "stacks/spoke/",
+        "templates/modules/uc_storage_credential/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/spoke/terraform/main.tf",
+          "templates/modules/uc_storage_credential/main.tf"
+        ],
+        "source_directories": [
+          "stacks/spoke/",
+          "templates/modules/uc_storage_credential/"
+        ],
+        "class_names": [
+          "DatabricksAccessConnector"
+        ],
+        "namespace": "stacks/spoke/",
+        "config_keys": [
+          "access_connector_id"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-databricks-accessconnector/azurerm"
+        ],
+        "inbound_from": [
+          "SpokeDatabricksWorkspace"
+        ],
+        "outbound_to": [
+          "SpokeDataLake"
+        ],
+        "protocols": [
+          "Azure",
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "DatabricksAccountConsole",
+      "display": "DatabricksAccountConsole",
+      "type": "external_service",
+      "tmt_type": "SE.EI.TMCore.WebSvc",
+      "boundary": "External",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/databricks_account/terraform/providers.tf"
+      ],
+      "source_directories": [
+        "stacks/databricks_account/"
+      ],
+      "fingerprint": {
+        "component_type": "external_service",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/databricks_account/terraform/providers.tf"
+        ],
+        "source_directories": [
+          "stacks/databricks_account/"
+        ],
+        "class_names": [
+          "DatabricksAccountConsole"
+        ],
+        "namespace": "stacks/databricks_account/",
+        "config_keys": [
+          "account_id"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "databricks/databricks"
+        ],
+        "inbound_from": [
+          "SharedCICDPipeline",
+          "SpokeDatabricksWorkspace"
+        ],
+        "outbound_to": [],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "DatabricksApp",
+      "display": "DatabricksApp",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebApp",
+      "boundary": "SpokeNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/databricks_app/terraform/main.tf",
+        "stacks/databricks_app/terraform/modules/databricks_app/main.tf"
+      ],
+      "source_directories": [
+        "stacks/databricks_app/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/databricks_app/terraform/main.tf",
+          "stacks/databricks_app/terraform/modules/databricks_app/main.tf"
+        ],
+        "source_directories": [
+          "stacks/databricks_app/"
+        ],
+        "class_names": [
+          "DatabricksApp"
+        ],
+        "namespace": "stacks/databricks_app/",
+        "config_keys": [
+          "app_user_api_scopes",
+          "app_secret_resources",
+          "app_source_code_path"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "databricks/databricks"
+        ],
+        "inbound_from": [],
+        "outbound_to": [
+          "SpokeDatabricksWorkspace"
+        ],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "DeployManagedIdentity",
+      "display": "DeployManagedIdentity",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "AzureManagement",
+      "boundary_kind": "PrivilegeBoundary",
+      "aliases": [],
+      "source_files": [
+        "scripts/setup-github-oidc.ps1",
+        "bootstrap/terraform/config.yaml"
+      ],
+      "source_directories": [
+        "bootstrap/terraform/",
+        "scripts/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "PrivilegeBoundary",
+        "source_files": [
+          "scripts/setup-github-oidc.ps1",
+          "bootstrap/terraform/config.yaml"
+        ],
+        "source_directories": [
+          "bootstrap/terraform/",
+          "scripts/"
+        ],
+        "class_names": [
+          "DeployManagedIdentity"
+        ],
+        "namespace": "bootstrap/terraform/",
+        "config_keys": [
+          "umiName_deploy",
+          "umiName_build",
+          "oidcSubjectFormat_gh"
+        ],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [
+          "AzureAD",
+          "BootstrapTerraform"
+        ],
+        "outbound_to": [],
+        "protocols": [
+          "Federated",
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "DevContainer",
+      "display": "DevContainer",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.VM",
+      "boundary": "DeveloperWorkstation",
+      "boundary_kind": "MachineBoundary",
+      "aliases": [],
+      "source_files": [
+        ".devcontainer/devcontainer.json",
+        ".devcontainer/post-create.sh"
+      ],
+      "source_directories": [
+        ".devcontainer/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "MachineBoundary",
+        "source_files": [
+          ".devcontainer/devcontainer.json",
+          ".devcontainer/post-create.sh"
+        ],
+        "source_directories": [
+          ".devcontainer/"
+        ],
+        "class_names": [
+          "DevContainer"
+        ],
+        "namespace": ".devcontainer/",
+        "config_keys": [
+          "GH_TOKEN"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "ign",
+          "uv"
+        ],
+        "inbound_from": [
+          "PlatformEngineer"
+        ],
+        "outbound_to": [
+          "GitHubRepository"
+        ],
+        "protocols": [
+          "HTTPS",
+          "VS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "GitHubRepository",
+      "display": "GitHubRepository",
+      "type": "data_store",
+      "tmt_type": "SE.DS.TMCore.FS",
+      "boundary": "GitHub",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "CODEOWNERS",
+        ".github/dependabot.yml",
+        ".gitignore"
+      ],
+      "source_directories": [
+        ".github/"
+      ],
+      "fingerprint": {
+        "component_type": "data_store",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "CODEOWNERS",
+          ".github/dependabot.yml",
+          ".gitignore"
+        ],
+        "source_directories": [
+          ".github/"
+        ],
+        "class_names": [
+          "GitHubRepository"
+        ],
+        "namespace": ".github/",
+        "config_keys": [
+          "github_org",
+          "github_repo"
+        ],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [
+          "BootstrapTerraform",
+          "DevContainer",
+          "PlatformEngineer"
+        ],
+        "outbound_to": [
+          "StackWorkflows"
+        ],
+        "protocols": [
+          "GitHub",
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "HubBastion",
+      "display": "HubBastion",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebSvc",
+      "boundary": "HubNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/hub/terraform/main.tf"
+      ],
+      "source_directories": [
+        "stacks/hub/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/hub/terraform/main.tf"
+        ],
+        "source_directories": [
+          "stacks/hub/"
+        ],
+        "class_names": [
+          "HubBastion"
+        ],
+        "namespace": "stacks/hub/",
+        "config_keys": [
+          "ip_connect_enabled",
+          "tunneling_enabled"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-network-bastionhost/azurerm"
+        ],
+        "inbound_from": [
+          "PlatformEngineer"
+        ],
+        "outbound_to": [
+          "SharedJumpbox",
+          "SharedSQLVM"
+        ],
+        "protocols": [
+          "HTTPS",
+          "RDP"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "HubDatabricksWorkspace",
+      "display": "HubDatabricksWorkspace",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebApp",
+      "boundary": "HubNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/hub/terraform/main.tf"
+      ],
+      "source_directories": [
+        "stacks/hub/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/hub/terraform/main.tf"
+        ],
+        "source_directories": [
+          "stacks/hub/"
+        ],
+        "class_names": [
+          "HubDatabricksWorkspace"
+        ],
+        "namespace": "stacks/hub/",
+        "config_keys": [
+          "public_network_access_enabled",
+          "network_security_group_rules_required"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-databricks-workspace/azurerm"
+        ],
+        "inbound_from": [
+          "PlatformEngineer",
+          "SharedJumpbox"
+        ],
+        "outbound_to": [
+          "AzureAD"
+        ],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "HubPrivateDNSResolver",
+      "display": "HubPrivateDNSResolver",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.NetApp",
+      "boundary": "HubNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/hub/terraform/main.tf",
+        "stacks/hub/terraform/locals.tf"
+      ],
+      "source_directories": [
+        "stacks/hub/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/hub/terraform/main.tf",
+          "stacks/hub/terraform/locals.tf"
+        ],
+        "source_directories": [
+          "stacks/hub/"
+        ],
+        "class_names": [
+          "HubPrivateDNSResolver"
+        ],
+        "namespace": "stacks/hub/",
+        "config_keys": [
+          "dns_servers",
+          "private_dns_resolver_inbound_ips"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-network-dnsresolver/azurerm"
+        ],
+        "inbound_from": [
+          "SharedJumpbox",
+          "SpokeDatabricksWorkspace"
+        ],
+        "outbound_to": [],
+        "protocols": [
+          "DNS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "PlatformEngineer",
+      "display": "PlatformEngineer",
+      "type": "external_interactor",
+      "tmt_type": "SE.EI.TMCore.User",
+      "boundary": "External",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "CODEOWNERS"
+      ],
+      "source_directories": [
+        ".github/"
+      ],
+      "fingerprint": {
+        "component_type": "external_interactor",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "CODEOWNERS"
+        ],
+        "source_directories": [
+          ".github/"
+        ],
+        "class_names": [
+          "PlatformEngineer"
+        ],
+        "namespace": ".github/",
+        "config_keys": [],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [],
+        "outbound_to": [
+          "DevContainer",
+          "GitHubRepository",
+          "HubBastion",
+          "HubDatabricksWorkspace",
+          "SpokeDatabricksWorkspace"
+        ],
+        "protocols": [
+          "HTTPS",
+          "VS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "PlatformScripts",
+      "display": "PlatformScripts",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.OSProcess",
+      "boundary": "DeveloperWorkstation",
+      "boundary_kind": "MachineBoundary",
+      "aliases": [],
+      "source_files": [
+        "scripts/cleanup-old-uc-objects.sh",
+        "scripts/setup-github-oidc.ps1",
+        "templates/scripts/tf-destroy.sh",
+        "templates/scripts/azp-spn-generator.sh",
+        "templates/scripts/tf-install.sh",
+        "templates/scripts/azp-backend.sh"
+      ],
+      "source_directories": [
+        "scripts/",
+        "templates/scripts/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "MachineBoundary",
+        "source_files": [
+          "scripts/cleanup-old-uc-objects.sh",
+          "scripts/setup-github-oidc.ps1",
+          "templates/scripts/tf-destroy.sh",
+          "templates/scripts/azp-spn-generator.sh",
+          "templates/scripts/tf-install.sh",
+          "templates/scripts/azp-backend.sh"
+        ],
+        "source_directories": [
+          "scripts/",
+          "templates/scripts/"
+        ],
+        "class_names": [
+          "PlatformScripts"
+        ],
+        "namespace": "scripts/",
+        "config_keys": [
+          "ARM_CLIENT_SECRET",
+          "PROFILE"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "databricks CLI",
+          "az CLI"
+        ],
+        "inbound_from": [],
+        "outbound_to": [
+          "AzureResourceManager",
+          "SpokeDatabricksWorkspace"
+        ],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SharedCICDPipeline",
+      "display": "SharedCICDPipeline",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.OSProcess",
+      "boundary": "GitHub",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        ".ignition.json",
+        ".github/workflows/hub.yml"
+      ],
+      "source_directories": [
+        ".github/workflows/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          ".ignition.json",
+          ".github/workflows/hub.yml"
+        ],
+        "source_directories": [
+          ".github/workflows/"
+        ],
+        "class_names": [
+          "SharedCICDPipeline"
+        ],
+        "namespace": ".github/workflows/",
+        "config_keys": [
+          "cicd_repo",
+          "cicd_ref"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "azure/login",
+          "bridgecrewio/checkov-action"
+        ],
+        "inbound_from": [
+          "StackWorkflows"
+        ],
+        "outbound_to": [
+          "AzureAD",
+          "AzureResourceManager",
+          "DatabricksAccountConsole",
+          "SpokeDatabricksWorkspace",
+          "TerraformStateStorage"
+        ],
+        "protocols": [
+          "GitHub",
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SharedJumpbox",
+      "display": "SharedJumpbox",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.VM",
+      "boundary": "SharedNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/shared/terraform/main.tf",
+        "stacks/shared/terraform/outputs.tf"
+      ],
+      "source_directories": [
+        "stacks/shared/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/shared/terraform/main.tf",
+          "stacks/shared/terraform/outputs.tf"
+        ],
+        "source_directories": [
+          "stacks/shared/"
+        ],
+        "class_names": [
+          "SharedJumpbox"
+        ],
+        "namespace": "stacks/shared/",
+        "config_keys": [
+          "jumpbox_admin_password",
+          "jumpbox_encryption_at_host_enabled"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-compute-virtualmachine/azurerm"
+        ],
+        "inbound_from": [
+          "HubBastion"
+        ],
+        "outbound_to": [
+          "AzureAD",
+          "HubDatabricksWorkspace",
+          "HubPrivateDNSResolver",
+          "SpokeDatabricksWorkspace"
+        ],
+        "protocols": [
+          "DNS",
+          "HTTPS",
+          "RDP"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SharedSQLVM",
+      "display": "SharedSQLVM",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.VM",
+      "boundary": "SharedNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/shared/terraform/main.tf",
+        "stacks/shared/terraform/variables.tf"
+      ],
+      "source_directories": [
+        "stacks/shared/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/shared/terraform/main.tf",
+          "stacks/shared/terraform/variables.tf"
+        ],
+        "source_directories": [
+          "stacks/shared/"
+        ],
+        "class_names": [
+          "SharedSQLVM"
+        ],
+        "namespace": "stacks/shared/",
+        "config_keys": [
+          "sql_vm_admin_password",
+          "sql_image_sku"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-sqlvirtualmachine-sqlvirtualmachine/azurerm"
+        ],
+        "inbound_from": [
+          "HubBastion"
+        ],
+        "outbound_to": [
+          "AzureAD"
+        ],
+        "protocols": [
+          "HTTPS",
+          "RDP"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SpokeCSVStorage",
+      "display": "SpokeCSVStorage",
+      "type": "data_store",
+      "tmt_type": "SE.DS.TMCore.CloudStorage",
+      "boundary": "SpokeNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/spoke/terraform/main.tf"
+      ],
+      "source_directories": [
+        "stacks/spoke/"
+      ],
+      "fingerprint": {
+        "component_type": "data_store",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/spoke/terraform/main.tf"
+        ],
+        "source_directories": [
+          "stacks/spoke/"
+        ],
+        "class_names": [
+          "SpokeCSVStorage"
+        ],
+        "namespace": "stacks/spoke/",
+        "config_keys": [
+          "csv_storage_name"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-storage-storageaccount/azurerm"
+        ],
+        "inbound_from": [
+          "SpokeDatabricksWorkspace"
+        ],
+        "outbound_to": [],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SpokeDataLake",
+      "display": "SpokeDataLake",
+      "type": "data_store",
+      "tmt_type": "SE.DS.TMCore.CloudStorage",
+      "boundary": "SpokeNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/spoke/terraform/main.tf"
+      ],
+      "source_directories": [
+        "stacks/spoke/"
+      ],
+      "fingerprint": {
+        "component_type": "data_store",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/spoke/terraform/main.tf"
+        ],
+        "source_directories": [
+          "stacks/spoke/"
+        ],
+        "class_names": [
+          "SpokeDataLake"
+        ],
+        "namespace": "stacks/spoke/",
+        "config_keys": [
+          "data_lake_name",
+          "public_network_access_enabled"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-storage-storageaccount/azurerm"
+        ],
+        "inbound_from": [
+          "DatabricksAccessConnector",
+          "SpokeDatabricksWorkspace"
+        ],
+        "outbound_to": [],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "SpokeDatabricksWorkspace",
+      "display": "SpokeDatabricksWorkspace",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.WebApp",
+      "boundary": "SpokeNetwork",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        "stacks/spoke/terraform/main.tf",
+        "stacks/databricks_workspace/terraform/main.tf"
+      ],
+      "source_directories": [
+        "stacks/spoke/",
+        "stacks/databricks_workspace/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          "stacks/spoke/terraform/main.tf",
+          "stacks/databricks_workspace/terraform/main.tf"
+        ],
+        "source_directories": [
+          "stacks/spoke/",
+          "stacks/databricks_workspace/"
+        ],
+        "class_names": [
+          "SpokeDatabricksWorkspace"
+        ],
+        "namespace": "stacks/spoke/",
+        "config_keys": [
+          "databricks_workspace_url",
+          "databricks_workspace_id"
+        ],
+        "api_routes": [],
+        "dependencies": [
+          "Azure/avm-res-databricks-workspace/azurerm",
+          "databricks/databricks"
+        ],
+        "inbound_from": [
+          "DatabricksApp",
+          "PlatformEngineer",
+          "PlatformScripts",
+          "SharedCICDPipeline",
+          "SharedJumpbox"
+        ],
+        "outbound_to": [
+          "AzureAD",
+          "DatabricksAccessConnector",
+          "DatabricksAccountConsole",
+          "HubPrivateDNSResolver",
+          "SpokeCSVStorage",
+          "SpokeDataLake"
+        ],
+        "protocols": [
+          "Azure",
+          "DNS",
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "StackWorkflows",
+      "display": "StackWorkflows",
+      "type": "process",
+      "tmt_type": "SE.P.TMCore.OSProcess",
+      "boundary": "GitHub",
+      "boundary_kind": "NetworkBoundary",
+      "aliases": [],
+      "source_files": [
+        ".github/workflows/hub.yml",
+        ".github/workflows/spoke.yml",
+        ".github/workflows/shared.yml",
+        ".github/workflows/databricks_account.yml",
+        ".github/workflows/databricks_workspace.yml",
+        ".github/workflows/databricks_app.yml",
+        ".github/workflows/databricks_ug.yml"
+      ],
+      "source_directories": [
+        ".github/workflows/"
+      ],
+      "fingerprint": {
+        "component_type": "process",
+        "boundary_kind": "NetworkBoundary",
+        "source_files": [
+          ".github/workflows/hub.yml",
+          ".github/workflows/spoke.yml",
+          ".github/workflows/shared.yml",
+          ".github/workflows/databricks_account.yml",
+          ".github/workflows/databricks_workspace.yml",
+          ".github/workflows/databricks_app.yml",
+          ".github/workflows/databricks_ug.yml"
+        ],
+        "source_directories": [
+          ".github/workflows/"
+        ],
+        "class_names": [
+          "StackWorkflows"
+        ],
+        "namespace": ".github/workflows/",
+        "config_keys": [
+          "MODULE_REPO_PAT"
+        ],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [
+          "GitHubRepository"
+        ],
+        "outbound_to": [
+          "SharedCICDPipeline"
+        ],
+        "protocols": [
+          "GitHub"
+        ]
+      },
+      "sidecars": []
+    },
+    {
+      "id": "TerraformStateStorage",
+      "display": "TerraformStateStorage",
+      "type": "data_store",
+      "tmt_type": "SE.DS.TMCore.CloudStorage",
+      "boundary": "AzureManagement",
+      "boundary_kind": "PrivilegeBoundary",
+      "aliases": [],
+      "source_files": [
+        "bootstrap/terraform/config.yaml",
+        "templates/scripts/azp-backend.sh",
+        "stacks/databricks_account/terraform/providers.tf"
+      ],
+      "source_directories": [
+        "bootstrap/terraform/"
+      ],
+      "fingerprint": {
+        "component_type": "data_store",
+        "boundary_kind": "PrivilegeBoundary",
+        "source_files": [
+          "bootstrap/terraform/config.yaml",
+          "templates/scripts/azp-backend.sh",
+          "stacks/databricks_account/terraform/providers.tf"
+        ],
+        "source_directories": [
+          "bootstrap/terraform/"
+        ],
+        "class_names": [
+          "TerraformStateStorage"
+        ],
+        "namespace": "bootstrap/terraform/",
+        "config_keys": [
+          "saName_state",
+          "stateStoragePublic_network_access_enabled",
+          "TF_STATE_STORAGE_ACCOUNT"
+        ],
+        "api_routes": [],
+        "dependencies": [],
+        "inbound_from": [
+          "BootstrapTerraform",
+          "SharedCICDPipeline"
+        ],
+        "outbound_to": [],
+        "protocols": [
+          "HTTPS"
+        ]
+      },
+      "sidecars": []
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "AzureManagement",
+      "display": "Azure Management Plane",
+      "kind": "PrivilegeBoundary",
+      "aliases": [],
+      "contains": [
+        "DeployManagedIdentity",
+        "TerraformStateStorage"
+      ],
+      "contains_fingerprint": "DeployManagedIdentity|TerraformStateStorage"
+    },
+    {
+      "id": "DeveloperWorkstation",
+      "display": "Developer Workstation",
+      "kind": "MachineBoundary",
+      "aliases": [],
+      "contains": [
+        "BootstrapTerraform",
+        "DevContainer",
+        "PlatformScripts"
+      ],
+      "contains_fingerprint": "BootstrapTerraform|DevContainer|PlatformScripts"
+    },
+    {
+      "id": "GitHub",
+      "display": "GitHub",
+      "kind": "NetworkBoundary",
+      "aliases": [],
+      "contains": [
+        "GitHubRepository",
+        "SharedCICDPipeline",
+        "StackWorkflows"
+      ],
+      "contains_fingerprint": "GitHubRepository|SharedCICDPipeline|StackWorkflows"
+    },
+    {
+      "id": "HubNetwork",
+      "display": "Hub VNet",
+      "kind": "NetworkBoundary",
+      "aliases": [],
+      "contains": [
+        "HubBastion",
+        "HubDatabricksWorkspace",
+        "HubPrivateDNSResolver"
+      ],
+      "contains_fingerprint": "HubBastion|HubDatabricksWorkspace|HubPrivateDNSResolver"
+    },
+    {
+      "id": "SharedNetwork",
+      "display": "Shared VNet",
+      "kind": "NetworkBoundary",
+      "aliases": [],
+      "contains": [
+        "SharedJumpbox",
+        "SharedSQLVM"
+      ],
+      "contains_fingerprint": "SharedJumpbox|SharedSQLVM"
+    },
+    {
+      "id": "SpokeNetwork",
+      "display": "Spoke VNet",
+      "kind": "NetworkBoundary",
+      "aliases": [],
+      "contains": [
+        "DatabricksAccessConnector",
+        "DatabricksApp",
+        "SpokeCSVStorage",
+        "SpokeDataLake",
+        "SpokeDatabricksWorkspace"
+      ],
+      "contains_fingerprint": "DatabricksAccessConnector|DatabricksApp|SpokeCSVStorage|SpokeDataLake|SpokeDatabricksWorkspace"
+    }
+  ],
+  "flows": [
+    {
+      "id": "DF_AzureAD_to_DeployManagedIdentity",
+      "from": "AzureAD",
+      "to": "DeployManagedIdentity",
+      "protocol": "Federated credential trust",
+      "description": "Entra validates the GitHub subject and issues a token for the managed identity"
+    },
+    {
+      "id": "DF_BootstrapTerraform_to_DeployManagedIdentity",
+      "from": "BootstrapTerraform",
+      "to": "DeployManagedIdentity",
+      "protocol": "HTTPS (ARM REST)",
+      "description": "Bootstrap creates identities, federated credentials and role assignments"
+    },
+    {
+      "id": "DF_BootstrapTerraform_to_GitHubRepository",
+      "from": "BootstrapTerraform",
+      "to": "GitHubRepository",
+      "protocol": "HTTPS (GitHub API, ghPAT)",
+      "description": "Bootstrap applies rulesets, environments, teams and Actions policy"
+    },
+    {
+      "id": "DF_BootstrapTerraform_to_TerraformStateStorage",
+      "from": "BootstrapTerraform",
+      "to": "TerraformStateStorage",
+      "protocol": "HTTPS (ARM and Blob)",
+      "description": "Bootstrap creates the state account and containers"
+    },
+    {
+      "id": "DF_DatabricksAccessConnector_to_SpokeDataLake",
+      "from": "DatabricksAccessConnector",
+      "to": "SpokeDataLake",
+      "protocol": "HTTPS (ABFSS, managed identity)",
+      "description": "Connector identity reads and writes the data lake"
+    },
+    {
+      "id": "DF_DatabricksApp_to_SpokeDatabricksWorkspace",
+      "from": "DatabricksApp",
+      "to": "SpokeDatabricksWorkspace",
+      "protocol": "HTTPS (SQL warehouse, OBO)",
+      "description": "App queries the SQL warehouse as the signed-in user and reads bound secrets"
+    },
+    {
+      "id": "DF_DevContainer_to_GitHubRepository",
+      "from": "DevContainer",
+      "to": "GitHubRepository",
+      "protocol": "HTTPS (git, gh, GH_TOKEN)",
+      "description": "Push, pull and gh CLI calls using the host-supplied token"
+    },
+    {
+      "id": "DF_GitHubRepository_to_StackWorkflows",
+      "from": "GitHubRepository",
+      "to": "StackWorkflows",
+      "protocol": "GitHub events",
+      "description": "Push, pull_request and workflow_dispatch events trigger caller workflows"
+    },
+    {
+      "id": "DF_HubBastion_to_SharedJumpbox",
+      "from": "HubBastion",
+      "to": "SharedJumpbox",
+      "protocol": "RDP over VNet peering",
+      "description": "Bastion reaches the jump box in the shared VNet"
+    },
+    {
+      "id": "DF_HubBastion_to_SharedSQLVM",
+      "from": "HubBastion",
+      "to": "SharedSQLVM",
+      "protocol": "RDP and IP connect over VNet peering",
+      "description": "Bastion reaches the SQL Server VM by IP"
+    },
+    {
+      "id": "DF_HubDatabricksWorkspace_to_AzureAD",
+      "from": "HubDatabricksWorkspace",
+      "to": "AzureAD",
+      "protocol": "HTTPS (OIDC SSO)",
+      "description": "Hub workspace delegates sign-in to Entra ID"
+    },
+    {
+      "id": "DF_PlatformEngineer_to_DevContainer",
+      "from": "PlatformEngineer",
+      "to": "DevContainer",
+      "protocol": "VS Code / terminal",
+      "description": "Engineer edits and runs tooling in the dev container"
+    },
+    {
+      "id": "DF_PlatformEngineer_to_GitHubRepository",
+      "from": "PlatformEngineer",
+      "to": "GitHubRepository",
+      "protocol": "HTTPS (GitHub UI)",
+      "description": "PR creation, review, approval and environment approvals"
+    },
+    {
+      "id": "DF_PlatformEngineer_to_HubBastion",
+      "from": "PlatformEngineer",
+      "to": "HubBastion",
+      "protocol": "HTTPS 443 (portal or native client tunnel)",
+      "description": "Engineer opens an RDP session through Bastion"
+    },
+    {
+      "id": "DF_PlatformEngineer_to_HubDatabricksWorkspace",
+      "from": "PlatformEngineer",
+      "to": "HubDatabricksWorkspace",
+      "protocol": "HTTPS 443 (public endpoint)",
+      "description": "Engineer signs in to the hub workspace over the public endpoint"
+    },
+    {
+      "id": "DF_PlatformEngineer_to_SpokeDatabricksWorkspace",
+      "from": "PlatformEngineer",
+      "to": "SpokeDatabricksWorkspace",
+      "protocol": "HTTPS 443 (public endpoint)",
+      "description": "Engineer or user signs in to the spoke workspace over the public endpoint"
+    },
+    {
+      "id": "DF_PlatformScripts_to_AzureResourceManager",
+      "from": "PlatformScripts",
+      "to": "AzureResourceManager",
+      "protocol": "HTTPS (az CLI)",
+      "description": "Scripts create SPNs, backends, role assignments and run terraform destroy"
+    },
+    {
+      "id": "DF_PlatformScripts_to_SpokeDatabricksWorkspace",
+      "from": "PlatformScripts",
+      "to": "SpokeDatabricksWorkspace",
+      "protocol": "HTTPS (Databricks CLI profile)",
+      "description": "Cleanup script force-deletes catalogs, locations and credentials"
+    },
+    {
+      "id": "DF_SharedCICDPipeline_to_AzureAD",
+      "from": "SharedCICDPipeline",
+      "to": "AzureAD",
+      "protocol": "HTTPS (OIDC token exchange)",
+      "description": "Runner exchanges the GitHub OIDC token for an Entra token via azure/login"
+    },
+    {
+      "id": "DF_SharedCICDPipeline_to_AzureResourceManager",
+      "from": "SharedCICDPipeline",
+      "to": "AzureResourceManager",
+      "protocol": "HTTPS (ARM REST)",
+      "description": "azurerm provider creates and changes Azure resources"
+    },
+    {
+      "id": "DF_SharedCICDPipeline_to_DatabricksAccountConsole",
+      "from": "SharedCICDPipeline",
+      "to": "DatabricksAccountConsole",
+      "protocol": "HTTPS (Databricks account API)",
+      "description": "Databricks provider manages metastore, NCC and assignments"
+    },
+    {
+      "id": "DF_SharedCICDPipeline_to_SpokeDatabricksWorkspace",
+      "from": "SharedCICDPipeline",
+      "to": "SpokeDatabricksWorkspace",
+      "protocol": "HTTPS (Databricks workspace API)",
+      "description": "Databricks provider manages catalogs, grants, warehouses and the app"
+    },
+    {
+      "id": "DF_SharedCICDPipeline_to_TerraformStateStorage",
+      "from": "SharedCICDPipeline",
+      "to": "TerraformStateStorage",
+      "protocol": "HTTPS (Azure Blob, Entra ID)",
+      "description": "Terraform init, plan and apply read and write remote state"
+    },
+    {
+      "id": "DF_SharedJumpbox_to_AzureAD",
+      "from": "SharedJumpbox",
+      "to": "AzureAD",
+      "protocol": "HTTPS (AADLogin)",
+      "description": "Jump box authenticates RDP sign-ins against Entra ID"
+    },
+    {
+      "id": "DF_SharedJumpbox_to_HubDatabricksWorkspace",
+      "from": "SharedJumpbox",
+      "to": "HubDatabricksWorkspace",
+      "protocol": "HTTPS (private endpoint)",
+      "description": "Jump box browses the hub workspace and browser-auth endpoint"
+    },
+    {
+      "id": "DF_SharedJumpbox_to_HubPrivateDNSResolver",
+      "from": "SharedJumpbox",
+      "to": "HubPrivateDNSResolver",
+      "protocol": "DNS 53",
+      "description": "Shared VNet resolves privatelink and internal names via the hub resolver"
+    },
+    {
+      "id": "DF_SharedJumpbox_to_SpokeDatabricksWorkspace",
+      "from": "SharedJumpbox",
+      "to": "SpokeDatabricksWorkspace",
+      "protocol": "HTTPS (private endpoint)",
+      "description": "Jump box browses the spoke workspace over the private endpoint"
+    },
+    {
+      "id": "DF_SharedSQLVM_to_AzureAD",
+      "from": "SharedSQLVM",
+      "to": "AzureAD",
+      "protocol": "HTTPS (AADLogin)",
+      "description": "SQL VM authenticates RDP sign-ins against Entra ID"
+    },
+    {
+      "id": "DF_SpokeDatabricksWorkspace_to_AzureAD",
+      "from": "SpokeDatabricksWorkspace",
+      "to": "AzureAD",
+      "protocol": "HTTPS (OIDC SSO)",
+      "description": "Workspace delegates sign-in to Entra ID"
+    },
+    {
+      "id": "DF_SpokeDatabricksWorkspace_to_DatabricksAccessConnector",
+      "from": "SpokeDatabricksWorkspace",
+      "to": "DatabricksAccessConnector",
+      "protocol": "Azure managed identity",
+      "description": "Unity Catalog storage credential uses the access connector"
+    },
+    {
+      "id": "DF_SpokeDatabricksWorkspace_to_DatabricksAccountConsole",
+      "from": "SpokeDatabricksWorkspace",
+      "to": "DatabricksAccountConsole",
+      "protocol": "HTTPS (control plane)",
+      "description": "Workspace is bound to the metastore and NCC held in the account console"
+    },
+    {
+      "id": "DF_SpokeDatabricksWorkspace_to_HubPrivateDNSResolver",
+      "from": "SpokeDatabricksWorkspace",
+      "to": "HubPrivateDNSResolver",
+      "protocol": "DNS 53",
+      "description": "Spoke VNet and serverless gateway resolve private names via the hub resolver"
+    },
+    {
+      "id": "DF_SpokeDatabricksWorkspace_to_SpokeCSVStorage",
+      "from": "SpokeDatabricksWorkspace",
+      "to": "SpokeCSVStorage",
+      "protocol": "HTTPS (Blob)",
+      "description": "Workspace reads CSV files from the CSV storage account"
+    },
+    {
+      "id": "DF_SpokeDatabricksWorkspace_to_SpokeDataLake",
+      "from": "SpokeDatabricksWorkspace",
+      "to": "SpokeDataLake",
+      "protocol": "HTTPS (ABFSS)",
+      "description": "Clusters and SQL warehouses read and write medallion containers"
+    },
+    {
+      "id": "DF_StackWorkflows_to_SharedCICDPipeline",
+      "from": "StackWorkflows",
+      "to": "SharedCICDPipeline",
+      "protocol": "GitHub reusable workflow call",
+      "description": "Caller workflows invoke the shared pipeline at @main and pass MODULE_REPO_PAT"
+    }
+  ],
+  "threats": [
+    {
+      "id": "T01.E",
+      "title": "Elevation of Privilege — Tenant Conditional Access (MFA, device, location) for workload identit",
+      "description": "Tenant Conditional Access (MFA, device, location) for workload identities and Databricks, Bastion and VM sign-ins is not defined in this repo",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Platform",
+      "mitigation": "Enforce Conditional Access in the tenant; owned by the identity team",
+      "identity_key": {
+        "component_id": "AzureAD",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_AzureAD",
+        "stride_category": "E",
+        "attack_surface": "scripts/setup-github-oidc.ps1"
+      }
+    },
+    {
+      "id": "T01.S",
+      "title": "Spoofing — GitHub OIDC federated credential for the build identity trusts only `e",
+      "description": "GitHub OIDC federated credential for the build identity trusts only `environment:<env>`, so any branch or PR job that targets that environment obtains an Entra token with Reader and state write",
+      "stride_category": "S",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Pin the federated subject to protected refs and require reviewers on plan environments",
+      "identity_key": {
+        "component_id": "AzureAD",
+        "data_flow_id": "DF_SharedCICDPipeline_to_AzureAD",
+        "stride_category": "S",
+        "attack_surface": "scripts/setup-github-oidc.ps1"
+      }
+    },
+    {
+      "id": "T02.E",
+      "title": "Elevation of Privilege — Deploy identity holds Owner on the subscription and can write role ass",
+      "description": "Deploy identity holds Owner on the subscription and can write role assignments, policies and keys; a compromised apply job controls the subscription",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "DeployManagedIdentity Compromise",
+      "status": "Open",
+      "mitigation": "Replace Owner with ABAC-constrained role assignment and resource-group scope",
+      "identity_key": {
+        "component_id": "AzureResourceManager",
+        "data_flow_id": "DF_SharedCICDPipeline_to_AzureResourceManager",
+        "stride_category": "E",
+        "attack_surface": "stacks/hub/terraform/providers.tf"
+      }
+    },
+    {
+      "id": "T02.R",
+      "title": "Repudiation — No diagnostic settings or activity-log export, so changes by the deplo",
+      "description": "No diagnostic settings or activity-log export, so changes by the deploy identity rely on the default 90-day activity log",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Export Activity Log to Log Analytics and alert on role assignment writes",
+      "identity_key": {
+        "component_id": "AzureResourceManager",
+        "data_flow_id": "DF_SharedCICDPipeline_to_AzureResourceManager",
+        "stride_category": "R",
+        "attack_surface": "stacks/hub/terraform/providers.tf"
+      }
+    },
+    {
+      "id": "T03.E",
+      "title": "Elevation of Privilege — Metastore ownership and CREATE_CATALOG, CREATE_EXTERNAL_LOCATION, CREA",
+      "description": "Metastore ownership and CREATE_CATALOG, CREATE_EXTERNAL_LOCATION, CREATE_STORAGE_CREDENTIAL, MANAGE_ALLOWLIST go to a single admin principal, and the two metastore.json files name different principals",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Align the metastore owner across stacks and split privileges by role",
+      "identity_key": {
+        "component_id": "DatabricksAccountConsole",
+        "data_flow_id": "DF_SharedCICDPipeline_to_DatabricksAccountConsole",
+        "stride_category": "E",
+        "attack_surface": "stacks/databricks_account/terraform/providers.tf"
+      }
+    },
+    {
+      "id": "T03.T",
+      "title": "Tampering — Pipeline uses the deploy identity for account-level calls, so a compro",
+      "description": "Pipeline uses the deploy identity for account-level calls, so a compromised pipeline can rebind the metastore and NCC or change ownership",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "DeployManagedIdentity Compromise",
+      "status": "Open",
+      "mitigation": "Use a dedicated account-admin service principal with minimum privileges and audit it",
+      "identity_key": {
+        "component_id": "DatabricksAccountConsole",
+        "data_flow_id": "DF_SharedCICDPipeline_to_DatabricksAccountConsole",
+        "stride_category": "T",
+        "attack_surface": "stacks/databricks_account/terraform/providers.tf"
+      }
+    },
+    {
+      "id": "T04.I",
+      "title": "Information Disclosure — Subscription IDs, Databricks account ID, workspace profile and a perso",
+      "description": "Subscription IDs, Databricks account ID, workspace profile and a personal email are committed",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Move identifiers to environment variables and remove personal data",
+      "identity_key": {
+        "component_id": "GitHubRepository",
+        "data_flow_id": "DF_DevContainer_to_GitHubRepository",
+        "stride_category": "I",
+        "attack_surface": "CODEOWNERS"
+      }
+    },
+    {
+      "id": "T04.R",
+      "title": "Repudiation — Unsigned commits and empty approver teams let git history and approval",
+      "description": "Unsigned commits and empty approver teams let git history and approvals be attributed weakly or forged",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Require signed commits and populate `approvers_gh`",
+      "identity_key": {
+        "component_id": "GitHubRepository",
+        "data_flow_id": "DF_DevContainer_to_GitHubRepository",
+        "stride_category": "R",
+        "attack_surface": "CODEOWNERS"
+      }
+    },
+    {
+      "id": "T04.T",
+      "title": "Tampering — Merge without passing CI: `requiredStatusChecks_gh` is empty and commi",
+      "description": "Merge without passing CI: `requiredStatusChecks_gh` is empty and commit signing is not required, so a PR can merge and trigger apply",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Add required status checks, signed commits and per-environment apply branch patterns",
+      "identity_key": {
+        "component_id": "GitHubRepository",
+        "data_flow_id": "DF_PlatformEngineer_to_GitHubRepository",
+        "stride_category": "T",
+        "attack_surface": "CODEOWNERS"
+      }
+    },
+    {
+      "id": "T04.T2",
+      "title": "Tampering — Committed jar and wheel binaries cannot be reviewed in a PR and the wh",
+      "description": "Committed jar and wheel binaries cannot be reviewed in a PR and the wheel is installed without a hash",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Fetch pinned, hashed artifacts from a private feed and delete binaries from git",
+      "identity_key": {
+        "component_id": "GitHubRepository",
+        "data_flow_id": "DF_DevContainer_to_GitHubRepository",
+        "stride_category": "T",
+        "attack_surface": "CODEOWNERS"
+      }
+    },
+    {
+      "id": "T05.A",
+      "title": "Abuse — `workflow_dispatch` lets any writer run the pipeline from an arbitrary",
+      "description": "`workflow_dispatch` lets any writer run the pipeline from an arbitrary branch against the dev environment",
+      "stride_category": "A",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Restrict dispatch to protected branches or add environment approval",
+      "identity_key": {
+        "component_id": "StackWorkflows",
+        "data_flow_id": "DF_GitHubRepository_to_StackWorkflows",
+        "stride_category": "A",
+        "attack_surface": ".github/workflows/hub.yml"
+      }
+    },
+    {
+      "id": "T05.E",
+      "title": "Elevation of Privilege — `id-token: write`, `pull-requests: write`, `security-events: write` an",
+      "description": "`id-token: write`, `pull-requests: write`, `security-events: write` and `actions: read` are granted at workflow and job level on every trigger",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Scope permissions per job and drop unused write scopes",
+      "identity_key": {
+        "component_id": "StackWorkflows",
+        "data_flow_id": "DF_GitHubRepository_to_StackWorkflows",
+        "stride_category": "E",
+        "attack_surface": ".github/workflows/hub.yml"
+      }
+    },
+    {
+      "id": "T05.I",
+      "title": "Information Disclosure — Plan output is posted to the PR, exposing resource attributes not mark",
+      "description": "Plan output is posted to the PR, exposing resource attributes not marked sensitive to all repository readers",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Post a plan summary only and mark outputs sensitive",
+      "identity_key": {
+        "component_id": "StackWorkflows",
+        "data_flow_id": "DF_GitHubRepository_to_StackWorkflows",
+        "stride_category": "I",
+        "attack_surface": ".github/workflows/hub.yml"
+      }
+    },
+    {
+      "id": "T05.T",
+      "title": "Tampering — Push to `feature/**` and `pull_request` events run the branch's own Te",
+      "description": "Push to `feature/**` and `pull_request` events run the branch's own Terraform against Azure with OIDC and the module PAT",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Gate plan with environment reviewers and read-only plan identity",
+      "identity_key": {
+        "component_id": "StackWorkflows",
+        "data_flow_id": "DF_GitHubRepository_to_StackWorkflows",
+        "stride_category": "T",
+        "attack_surface": ".github/workflows/hub.yml"
+      }
+    },
+    {
+      "id": "T06.D",
+      "title": "Denial of Service — No `concurrency` group in callers, so overlapping runs contend for the",
+      "description": "No `concurrency` group in callers, so overlapping runs contend for the state lock and block deployments",
+      "stride_category": "D",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Add `concurrency` per stack and environment",
+      "identity_key": {
+        "component_id": "SharedCICDPipeline",
+        "data_flow_id": "DF_SharedCICDPipeline_to_TerraformStateStorage",
+        "stride_category": "D",
+        "attack_surface": ".ignition.json"
+      }
+    },
+    {
+      "id": "T06.E",
+      "title": "Elevation of Privilege — Apply job runs arbitrary Terraform (provisioners, external data) as th",
+      "description": "Apply job runs arbitrary Terraform (provisioners, external data) as the Owner-scoped identity",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Constrain deploy privileges and review provider and provisioner changes",
+      "identity_key": {
+        "component_id": "SharedCICDPipeline",
+        "data_flow_id": "DF_SharedCICDPipeline_to_AzureResourceManager",
+        "stride_category": "E",
+        "attack_surface": ".ignition.json"
+      }
+    },
+    {
+      "id": "T06.I",
+      "title": "Information Disclosure — Plan binary `<env>-plan` and text are uploaded as artifacts and embed",
+      "description": "Plan binary `<env>-plan` and text are uploaded as artifacts and embed sensitive values",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Shorten artifact retention, encrypt plans and mark values sensitive",
+      "identity_key": {
+        "component_id": "SharedCICDPipeline",
+        "data_flow_id": "DF_StackWorkflows_to_SharedCICDPipeline",
+        "stride_category": "I",
+        "attack_surface": ".ignition.json"
+      }
+    },
+    {
+      "id": "T06.S",
+      "title": "Spoofing — Static `MODULE_REPO_PAT` is passed to every reusable-workflow call out",
+      "description": "Static `MODULE_REPO_PAT` is passed to every reusable-workflow call outside the OIDC model",
+      "stride_category": "S",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Replace with a GitHub App token or read-only deploy key",
+      "identity_key": {
+        "component_id": "SharedCICDPipeline",
+        "data_flow_id": "DF_StackWorkflows_to_SharedCICDPipeline",
+        "stride_category": "S",
+        "attack_surface": ".ignition.json"
+      }
+    },
+    {
+      "id": "T06.T",
+      "title": "Tampering — All callers use `_terraform-pipeline.yml@main`; a change in the CI/CD",
+      "description": "All callers use `_terraform-pipeline.yml@main`; a change in the CI/CD repo runs with the deploy identity in every stack",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Pin to a commit SHA and set `shaPinningRequired_gh: true`",
+      "identity_key": {
+        "component_id": "SharedCICDPipeline",
+        "data_flow_id": "DF_StackWorkflows_to_SharedCICDPipeline",
+        "stride_category": "T",
+        "attack_surface": ".ignition.json"
+      }
+    },
+    {
+      "id": "T07.E",
+      "title": "Elevation of Privilege — Plain Owner on the subscription and on the state resource group is ass",
+      "description": "Plain Owner on the subscription and on the state resource group is assigned to the deploy identity",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "SharedCICDPipeline Compromise",
+      "status": "Open",
+      "mitigation": "Use conditional Owner or scoped Contributor plus constrained User Access Administrator",
+      "identity_key": {
+        "component_id": "DeployManagedIdentity",
+        "data_flow_id": "DF_AzureAD_to_DeployManagedIdentity",
+        "stride_category": "E",
+        "attack_surface": "scripts/setup-github-oidc.ps1"
+      }
+    },
+    {
+      "id": "T07.R",
+      "title": "Repudiation — Sign-ins and token use by the managed identities are not exported or a",
+      "description": "Sign-ins and token use by the managed identities are not exported or alerted",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Send Entra sign-in logs for workload identities to Log Analytics",
+      "identity_key": {
+        "component_id": "DeployManagedIdentity",
+        "data_flow_id": "DF_AzureAD_to_DeployManagedIdentity",
+        "stride_category": "R",
+        "attack_surface": "scripts/setup-github-oidc.ps1"
+      }
+    },
+    {
+      "id": "T07.S",
+      "title": "Spoofing — Apply federated credential trusts `environment:<env>/apply`; both `mai",
+      "description": "Apply federated credential trusts `environment:<env>/apply`; both `main` and `develop` may use it and `approvers_gh` is empty in the committed config",
+      "stride_category": "S",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Limit `applyBranchPatterns_gh` per environment and set approvers",
+      "identity_key": {
+        "component_id": "DeployManagedIdentity",
+        "data_flow_id": "DF_AzureAD_to_DeployManagedIdentity",
+        "stride_category": "S",
+        "attack_surface": "scripts/setup-github-oidc.ps1"
+      }
+    },
+    {
+      "id": "T08.D",
+      "title": "Denial of Service — Only 7-day container delete retention is configured; no blob versionin",
+      "description": "Only 7-day container delete retention is configured; no blob versioning, soft delete or lock",
+      "stride_category": "D",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Enable versioning, soft delete and a CanNotDelete lock",
+      "identity_key": {
+        "component_id": "TerraformStateStorage",
+        "data_flow_id": "DF_SharedCICDPipeline_to_TerraformStateStorage",
+        "stride_category": "D",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T08.E",
+      "title": "Elevation of Privilege — Owner on the state resource group lets the deploy identity regenerate",
+      "description": "Owner on the state resource group lets the deploy identity regenerate keys and change network rules on the account holding all state",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "DeployManagedIdentity Compromise",
+      "status": "Open",
+      "mitigation": "Scope deploy roles to blob data only on the state account",
+      "identity_key": {
+        "component_id": "TerraformStateStorage",
+        "data_flow_id": "DF_SharedCICDPipeline_to_TerraformStateStorage",
+        "stride_category": "E",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T08.I",
+      "title": "Information Disclosure — State holds VM admin passwords and IDs and the account has public netw",
+      "description": "State holds VM admin passwords and IDs and the account has public network access with Entra RBAC as the only barrier",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Disable public access, add private endpoint, remove secrets from state",
+      "identity_key": {
+        "component_id": "TerraformStateStorage",
+        "data_flow_id": "DF_SharedCICDPipeline_to_TerraformStateStorage",
+        "stride_category": "I",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T08.R",
+      "title": "Repudiation — No storage diagnostic logs for state reads and writes",
+      "description": "No storage diagnostic logs for state reads and writes",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Enable StorageBlobLogs for the state account",
+      "identity_key": {
+        "component_id": "TerraformStateStorage",
+        "data_flow_id": "DF_SharedCICDPipeline_to_TerraformStateStorage",
+        "stride_category": "R",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T08.T",
+      "title": "Tampering — Build (plan) identity has write access to state, so PR plans can poiso",
+      "description": "Build (plan) identity has write access to state, so PR plans can poison state used by apply",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Give plan Storage Blob Data Reader only",
+      "identity_key": {
+        "component_id": "TerraformStateStorage",
+        "data_flow_id": "DF_SharedCICDPipeline_to_TerraformStateStorage",
+        "stride_category": "T",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T09.E",
+      "title": "Elevation of Privilege — Bootstrap uses a classic GitHub PAT with `repo`, `admin:org`, `workflo",
+      "description": "Bootstrap uses a classic GitHub PAT with `repo`, `admin:org`, `workflow` scopes prompted at run time",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Open",
+      "mitigation": "Use a fine-grained app token and revoke after bootstrap",
+      "identity_key": {
+        "component_id": "BootstrapTerraform",
+        "data_flow_id": "DF_BootstrapTerraform_to_GitHubRepository",
+        "stride_category": "E",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T09.I",
+      "title": "Information Disclosure — Bootstrap state and logs may retain the prompted `ghPAT` value",
+      "description": "Bootstrap state and logs may retain the prompted `ghPAT` value",
+      "stride_category": "I",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "Store bootstrap state in the encrypted state account and scrub logs",
+      "identity_key": {
+        "component_id": "BootstrapTerraform",
+        "data_flow_id": "DF_BootstrapTerraform_to_GitHubRepository",
+        "stride_category": "I",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T09.T",
+      "title": "Tampering — Bootstrap writes Owner role assignments and rulesets; a misconfigured",
+      "description": "Bootstrap writes Owner role assignments and rulesets; a misconfigured run grants unconstrained Owner or weakens guardrails",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Open",
+      "mitigation": "Use the conditional Owner and review rulesets after each run",
+      "identity_key": {
+        "component_id": "BootstrapTerraform",
+        "data_flow_id": "DF_BootstrapTerraform_to_DeployManagedIdentity",
+        "stride_category": "T",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "T10.I",
+      "title": "Information Disclosure — Host `~/.azure` is bind-mounted and `GH_TOKEN` is forwarded, exposing",
+      "description": "Host `~/.azure` is bind-mounted and `GH_TOKEN` is forwarded, exposing Azure CLI refresh tokens and a GitHub token to every process, extension and feature in the container",
+      "stride_category": "I",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "Use a container-local Azure CLI volume and a fine-grained short-lived token",
+      "identity_key": {
+        "component_id": "DevContainer",
+        "data_flow_id": "DF_PlatformEngineer_to_DevContainer",
+        "stride_category": "I",
+        "attack_surface": ".devcontainer/devcontainer.json"
+      }
+    },
+    {
+      "id": "T10.T",
+      "title": "Tampering — Features at `latest`, `curl | sh` uv install and an unhashed wheel run",
+      "description": "Features at `latest`, `curl | sh` uv install and an unhashed wheel run with the engineer's credentials",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "Pin features and verify hashes",
+      "identity_key": {
+        "component_id": "DevContainer",
+        "data_flow_id": "DF_DevContainer_to_GitHubRepository",
+        "stride_category": "T",
+        "attack_surface": ".devcontainer/devcontainer.json"
+      }
+    },
+    {
+      "id": "T11.A",
+      "title": "Abuse — `cleanup-old-uc-objects.sh` force-deletes catalogs, locations and cred",
+      "description": "`cleanup-old-uc-objects.sh` force-deletes catalogs, locations and credentials with a hard-coded profile and a `-y` bypass",
+      "stride_category": "A",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "Require an explicit profile and typed confirmation",
+      "identity_key": {
+        "component_id": "PlatformScripts",
+        "data_flow_id": "DF_PlatformScripts_to_SpokeDatabricksWorkspace",
+        "stride_category": "A",
+        "attack_surface": "scripts/cleanup-old-uc-objects.sh"
+      }
+    },
+    {
+      "id": "T11.E",
+      "title": "Elevation of Privilege — `azp-spn-generator.sh` creates ten SPNs with Owner on the tenant root",
+      "description": "`azp-spn-generator.sh` creates ten SPNs with Owner on the tenant root management group using a client secret login",
+      "stride_category": "E",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Open",
+      "mitigation": "Remove the script or use OIDC and a narrow scope",
+      "identity_key": {
+        "component_id": "PlatformScripts",
+        "data_flow_id": "DF_PlatformScripts_to_AzureResourceManager",
+        "stride_category": "E",
+        "attack_surface": "scripts/cleanup-old-uc-objects.sh"
+      }
+    },
+    {
+      "id": "T11.T",
+      "title": "Tampering — `tf-destroy.sh` runs `terraform destroy -auto-approve` and deletes man",
+      "description": "`tf-destroy.sh` runs `terraform destroy -auto-approve` and deletes management groups on failure",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Open",
+      "mitigation": "Remove auto-approve and management-group deletion",
+      "identity_key": {
+        "component_id": "PlatformScripts",
+        "data_flow_id": "DF_PlatformScripts_to_AzureResourceManager",
+        "stride_category": "T",
+        "attack_surface": "scripts/cleanup-old-uc-objects.sh"
+      }
+    },
+    {
+      "id": "T11.T2",
+      "title": "Tampering — `tf-install.sh` downloads Terraform and installs it with `sudo` withou",
+      "description": "`tf-install.sh` downloads Terraform and installs it with `sudo` without checksum or signature verification",
+      "stride_category": "T",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "Verify SHA256SUMS and signature before install",
+      "identity_key": {
+        "component_id": "PlatformScripts",
+        "data_flow_id": "DF_PlatformScripts_to_AzureResourceManager",
+        "stride_category": "T",
+        "attack_surface": "scripts/cleanup-old-uc-objects.sh"
+      }
+    },
+    {
+      "id": "T12.E",
+      "title": "Elevation of Privilege — Hub workspace has no Terraform-managed admin group, UC binding or clus",
+      "description": "Hub workspace has no Terraform-managed admin group, UC binding or cluster policy; the deploying identity stays admin",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Manage admin assignment and policies for the hub workspace",
+      "identity_key": {
+        "component_id": "HubDatabricksWorkspace",
+        "data_flow_id": "DF_PlatformEngineer_to_HubDatabricksWorkspace",
+        "stride_category": "E",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T12.I",
+      "title": "Information Disclosure — `public_network_access_enabled = true` and `AllRules` NSG mode allow d",
+      "description": "`public_network_access_enabled = true` and `AllRules` NSG mode allow data and token use from any network",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Set public access false and NoAzureDatabricksRules",
+      "identity_key": {
+        "component_id": "HubDatabricksWorkspace",
+        "data_flow_id": "DF_PlatformEngineer_to_HubDatabricksWorkspace",
+        "stride_category": "I",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T12.R",
+      "title": "Repudiation — No audit log delivery or system tables for the hub workspace",
+      "description": "No audit log delivery or system tables for the hub workspace",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Enable audit logs and system tables",
+      "identity_key": {
+        "component_id": "HubDatabricksWorkspace",
+        "data_flow_id": "DF_HubDatabricksWorkspace_to_AzureAD",
+        "stride_category": "R",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T12.S",
+      "title": "Spoofing — Public endpoint with no IP access list or Conditional Access evidence",
+      "description": "Public endpoint with no IP access list or Conditional Access evidence exposes sign-in to credential attacks",
+      "stride_category": "S",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Disable public access or add IP access lists and MFA",
+      "identity_key": {
+        "component_id": "HubDatabricksWorkspace",
+        "data_flow_id": "DF_PlatformEngineer_to_HubDatabricksWorkspace",
+        "stride_category": "S",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T13.E",
+      "title": "Elevation of Privilege — IP connect and tunnelling let an Entra user with Bastion rights reach",
+      "description": "IP connect and tunnelling let an Entra user with Bastion rights reach any IP in peered VNets, including the SQL VM and private endpoints",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Disable IP connect and tunnelling or restrict by role and JIT",
+      "identity_key": {
+        "component_id": "HubBastion",
+        "data_flow_id": "DF_PlatformEngineer_to_HubBastion",
+        "stride_category": "E",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T13.R",
+      "title": "Repudiation — No Bastion diagnostic or session logs",
+      "description": "No Bastion diagnostic or session logs",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Enable BastionAuditLogs",
+      "identity_key": {
+        "component_id": "HubBastion",
+        "data_flow_id": "DF_PlatformEngineer_to_HubBastion",
+        "stride_category": "R",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T13.T",
+      "title": "Tampering — `AzureBastionSubnet` has no NSG, leaving the subnet unfiltered",
+      "description": "`AzureBastionSubnet` has no NSG, leaving the subnet unfiltered",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Attach the Microsoft-recommended Bastion NSG",
+      "identity_key": {
+        "component_id": "HubBastion",
+        "data_flow_id": "DF_PlatformEngineer_to_HubBastion",
+        "stride_category": "T",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T14.D",
+      "title": "Denial of Service — Resolver IP `10.10.0.132` is hard-coded in four places with a single i",
+      "description": "Resolver IP `10.10.0.132` is hard-coded in four places with a single inbound endpoint; change or failure breaks private resolution for all VNets",
+      "stride_category": "D",
+      "tier": 2,
+      "prerequisites": "Internal Network",
+      "status": "Open",
+      "mitigation": "Read the IP from outputs and add a second endpoint",
+      "identity_key": {
+        "component_id": "HubPrivateDNSResolver",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_HubPrivateDNSResolver",
+        "stride_category": "D",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T14.T",
+      "title": "Tampering — Private zone links and records are managed through variables; a wrong",
+      "description": "Private zone links and records are managed through variables; a wrong link or record edit redirects private names",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Lock zones and limit RBAC to the platform team",
+      "identity_key": {
+        "component_id": "HubPrivateDNSResolver",
+        "data_flow_id": "DF_SharedJumpbox_to_HubPrivateDNSResolver",
+        "stride_category": "T",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T15.D",
+      "title": "Denial of Service — Pool `max_capacity: 20` and policies without budgets let any creator c",
+      "description": "Pool `max_capacity: 20` and policies without budgets let any creator consume quota",
+      "stride_category": "D",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Add policy caps and workspace budgets",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "data_flow_id": "DF_PlatformEngineer_to_SpokeDatabricksWorkspace",
+        "stride_category": "D",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T15.E",
+      "title": "Elevation of Privilege — `databricks_admins` has ALL_PRIVILEGES and MANAGE on every catalog and",
+      "description": "`databricks_admins` has ALL_PRIVILEGES and MANAGE on every catalog and workspace ADMIN",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Split roles and grant least privilege per layer",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_DatabricksAccountConsole",
+        "stride_category": "E",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T15.I",
+      "title": "Information Disclosure — NAT gateway egress is unrestricted, so notebook code can send lake dat",
+      "description": "NAT gateway egress is unrestricted, so notebook code can send lake data to any internet host",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Add firewall FQDN allow-list or serverless egress policy",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_SpokeDataLake",
+        "stride_category": "I",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T15.R",
+      "title": "Repudiation — No audit log delivery or system tables enabled in Terraform",
+      "description": "No audit log delivery or system tables enabled in Terraform",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Enable audit logs and system tables",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "data_flow_id": "DF_PlatformEngineer_to_SpokeDatabricksWorkspace",
+        "stride_category": "R",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T15.S",
+      "title": "Spoofing — Public endpoint with Entra SSO and no IP access list exposes sign-in",
+      "description": "Public endpoint with Entra SSO and no IP access list exposes sign-in",
+      "stride_category": "S",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Disable public access or add IP access lists",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "data_flow_id": "DF_PlatformEngineer_to_SpokeDatabricksWorkspace",
+        "stride_category": "S",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T15.T",
+      "title": "Tampering — Cluster policy templates fix `blockSelfJoins=false` and cluster JSON d",
+      "description": "Cluster policy templates fix `blockSelfJoins=false` and cluster JSON disables local disk encryption",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Remove the override and enforce encryption",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "data_flow_id": "DF_SharedCICDPipeline_to_SpokeDatabricksWorkspace",
+        "stride_category": "T",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T16.E",
+      "title": "Elevation of Privilege — Connector identity has account-wide Blob Data Contributor; any princip",
+      "description": "Connector identity has account-wide Blob Data Contributor; any principal granted its credential reads and writes all layers",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Scope roles per container and per credential",
+      "identity_key": {
+        "component_id": "DatabricksAccessConnector",
+        "data_flow_id": "DF_DatabricksAccessConnector_to_SpokeDataLake",
+        "stride_category": "E",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T16.T",
+      "title": "Tampering — Cross-workspace reuse of the storage credential is blocked by `ISOLATI",
+      "description": "Cross-workspace reuse of the storage credential is blocked by `ISOLATION_MODE_ISOLATED` and a workspace binding",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Mitigated",
+      "mitigation": "Keep isolation mode and workspace binding",
+      "identity_key": {
+        "component_id": "DatabricksAccessConnector",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_DatabricksAccessConnector",
+        "stride_category": "T",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T17.E",
+      "title": "Elevation of Privilege — On-behalf-of `sql` scope and both app groups set to `databricks_admins",
+      "description": "On-behalf-of `sql` scope and both app groups set to `databricks_admins` give admins app and warehouse rights",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Privileged User",
+      "status": "Open",
+      "mitigation": "Separate manager and user groups",
+      "identity_key": {
+        "component_id": "DatabricksApp",
+        "data_flow_id": "DF_DatabricksApp_to_SpokeDatabricksWorkspace",
+        "stride_category": "E",
+        "attack_surface": "stacks/databricks_app/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T17.I",
+      "title": "Information Disclosure — Secret scope module grants MANAGE to `users`, exposing app-bound secre",
+      "description": "Secret scope module grants MANAGE to `users`, exposing app-bound secrets to every workspace user",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Restrict scope ACLs to admins and the app principal",
+      "identity_key": {
+        "component_id": "DatabricksApp",
+        "data_flow_id": "DF_DatabricksApp_to_SpokeDatabricksWorkspace",
+        "stride_category": "I",
+        "attack_surface": "stacks/databricks_app/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T17.T",
+      "title": "Tampering — App source is deployed from a workspace path writable by users with fo",
+      "description": "App source is deployed from a workspace path writable by users with folder access",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Lock the source folder and deploy from CI",
+      "identity_key": {
+        "component_id": "DatabricksApp",
+        "data_flow_id": "DF_DatabricksApp_to_SpokeDatabricksWorkspace",
+        "stride_category": "T",
+        "attack_surface": "stacks/databricks_app/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T18.D",
+      "title": "Denial of Service — No resource lock or soft delete configuration is declared; mass delete",
+      "description": "No resource lock or soft delete configuration is declared; mass delete or ransomware is recoverable only by platform defaults",
+      "stride_category": "D",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Add CanNotDelete lock and soft delete",
+      "identity_key": {
+        "component_id": "SpokeDataLake",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_SpokeDataLake",
+        "stride_category": "D",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T18.I",
+      "title": "Information Disclosure — Public network access with default Allow leaves dfs endpoint open to a",
+      "description": "Public network access with default Allow leaves dfs endpoint open to any network with only Entra RBAC",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Set default Deny and disable public access",
+      "identity_key": {
+        "component_id": "SpokeDataLake",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_SpokeDataLake",
+        "stride_category": "I",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T18.R",
+      "title": "Repudiation — No storage diagnostic logging for data-plane access",
+      "description": "No storage diagnostic logging for data-plane access",
+      "stride_category": "R",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Enable StorageBlobLogs",
+      "identity_key": {
+        "component_id": "SpokeDataLake",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_SpokeDataLake",
+        "stride_category": "R",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T18.T",
+      "title": "Tampering — No blob versioning or immutability is declared for bronze, silver and",
+      "description": "No blob versioning or immutability is declared for bronze, silver and gold",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Enable versioning and immutability policies",
+      "identity_key": {
+        "component_id": "SpokeDataLake",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_SpokeDataLake",
+        "stride_category": "T",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T19.I",
+      "title": "Information Disclosure — Public network access with default Allow exposes the blob endpoint to",
+      "description": "Public network access with default Allow exposes the blob endpoint to any network",
+      "stride_category": "I",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Set default Deny and disable public access",
+      "identity_key": {
+        "component_id": "SpokeCSVStorage",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_SpokeCSVStorage",
+        "stride_category": "I",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T19.T",
+      "title": "Tampering — Anonymous container access is not explicitly disabled in configuration",
+      "description": "Anonymous container access is not explicitly disabled in configuration; the module default is relied upon",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Authenticated User",
+      "status": "Open",
+      "mitigation": "Set `allow_nested_items_to_be_public = false` explicitly",
+      "identity_key": {
+        "component_id": "SpokeCSVStorage",
+        "data_flow_id": "DF_SpokeDatabricksWorkspace_to_SpokeCSVStorage",
+        "stride_category": "T",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T20.A",
+      "title": "Abuse — Unrestricted NAT egress from the jump box can stage exfiltration of da",
+      "description": "Unrestricted NAT egress from the jump box can stage exfiltration of data viewed in private workspaces",
+      "stride_category": "A",
+      "tier": 2,
+      "prerequisites": "Internal Network",
+      "status": "Open",
+      "mitigation": "Route egress through a firewall with allow-list",
+      "identity_key": {
+        "component_id": "SharedJumpbox",
+        "data_flow_id": "DF_SharedJumpbox_to_SpokeDatabricksWorkspace",
+        "stride_category": "A",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T20.E",
+      "title": "Elevation of Privilege — Jump box is the single path into private workspaces and sits on a subn",
+      "description": "Jump box is the single path into private workspaces and sits on a subnet without NSG, reachable from all peered VNets through Bastion",
+      "stride_category": "E",
+      "tier": 2,
+      "prerequisites": "Internal Network",
+      "status": "Open",
+      "mitigation": "Add an NSG allowing RDP only from Bastion",
+      "identity_key": {
+        "component_id": "SharedJumpbox",
+        "data_flow_id": "DF_HubBastion_to_SharedJumpbox",
+        "stride_category": "E",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T20.I",
+      "title": "Information Disclosure — Encryption at host is disabled by default for the jump box disks and c",
+      "description": "Encryption at host is disabled by default for the jump box disks and caches",
+      "stride_category": "I",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "Enable encryption at host",
+      "identity_key": {
+        "component_id": "SharedJumpbox",
+        "data_flow_id": "DF_HubBastion_to_SharedJumpbox",
+        "stride_category": "I",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T20.S",
+      "title": "Spoofing — Generated local admin password lives in state and outputs next to Entr",
+      "description": "Generated local admin password lives in state and outputs next to Entra sign-in",
+      "stride_category": "S",
+      "tier": 3,
+      "prerequisites": "TerraformStateStorage Compromise",
+      "status": "Open",
+      "mitigation": "Remove the password output and rely on Entra ID",
+      "identity_key": {
+        "component_id": "SharedJumpbox",
+        "data_flow_id": "DF_SharedJumpbox_to_AzureAD",
+        "stride_category": "S",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T21.D",
+      "title": "Denial of Service — No backup or recovery configuration is declared; Developer edition is",
+      "description": "No backup or recovery configuration is declared; Developer edition is not licensed for production",
+      "stride_category": "D",
+      "tier": 3,
+      "prerequisites": "Admin Credentials",
+      "status": "Open",
+      "mitigation": "Add Azure Backup and use a licensed edition",
+      "identity_key": {
+        "component_id": "SharedSQLVM",
+        "data_flow_id": "DF_HubBastion_to_SharedSQLVM",
+        "stride_category": "D",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T21.I",
+      "title": "Information Disclosure — Encryption at host disabled, so SQL temp and cache data is unencrypted",
+      "description": "Encryption at host disabled, so SQL temp and cache data is unencrypted at the host layer",
+      "stride_category": "I",
+      "tier": 3,
+      "prerequisites": "Host/OS Access",
+      "status": "Open",
+      "mitigation": "Enable encryption at host",
+      "identity_key": {
+        "component_id": "SharedSQLVM",
+        "data_flow_id": "DF_HubBastion_to_SharedSQLVM",
+        "stride_category": "I",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T21.S",
+      "title": "Spoofing — Generated local admin password lives in state and outputs",
+      "description": "Generated local admin password lives in state and outputs",
+      "stride_category": "S",
+      "tier": 3,
+      "prerequisites": "TerraformStateStorage Compromise",
+      "status": "Open",
+      "mitigation": "Remove the password output and rotate",
+      "identity_key": {
+        "component_id": "SharedSQLVM",
+        "data_flow_id": "DF_SharedSQLVM_to_AzureAD",
+        "stride_category": "S",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "T21.T",
+      "title": "Tampering — SQL listener is reachable from every peered VNet because the `sql` sub",
+      "description": "SQL listener is reachable from every peered VNet because the `sql` subnet has no NSG",
+      "stride_category": "T",
+      "tier": 2,
+      "prerequisites": "Internal Network",
+      "status": "Open",
+      "mitigation": "Add an NSG limiting 1433 to approved sources",
+      "identity_key": {
+        "component_id": "SharedSQLVM",
+        "data_flow_id": "DF_HubBastion_to_SharedSQLVM",
+        "stride_category": "T",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "FIND-01",
+      "title": "Branch and PR workflows run unreviewed Terraform with cloud credentials",
+      "severity": "Important",
+      "cvss_score": 7.6,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N",
+      "cwe": "CWE-94",
+      "owasp": "A08:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T01.S",
+        "T05.T",
+        "T05.E",
+        "T05.I",
+        "T05.A",
+        "T06.S",
+        "T06.I",
+        "T08.T"
+      ],
+      "evidence_files": [
+        ".github/workflows/hub.yml",
+        "scripts/setup-github-oidc.ps1",
+        "templates/scripts/tf-plan.sh"
+      ],
+      "component": "StackWorkflows",
+      "identity_key": {
+        "component_id": "StackWorkflows",
+        "vulnerability": "CWE-94",
+        "attack_surface": ".github/workflows/hub.yml"
+      }
+    },
+    {
+      "id": "FIND-02",
+      "title": "Terraform state account allows public access and holds plaintext VM admin passwords",
+      "severity": "Important",
+      "cvss_score": 7.1,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-922",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T08.I",
+        "T08.D"
+      ],
+      "evidence_files": [
+        "bootstrap/terraform/config.yaml",
+        "stacks/shared/terraform/main.tf",
+        "scripts/setup-github-oidc.ps1",
+        "templates/scripts/azp-backend.sh"
+      ],
+      "component": "TerraformStateStorage",
+      "identity_key": {
+        "component_id": "TerraformStateStorage",
+        "vulnerability": "CWE-922",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "FIND-03",
+      "title": "Shared pipeline and Terraform dependencies resolve from mutable references",
+      "severity": "Important",
+      "cvss_score": 6.9,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:H/AT:N/PR:H/UI:N/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+      "cwe": "CWE-829",
+      "owasp": "A03:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": [
+        "T06.T",
+        "T06.E"
+      ],
+      "evidence_files": [
+        ".github/workflows/hub.yml",
+        ".ignition.json",
+        "bootstrap/terraform/config.yaml",
+        "stacks/hub/terraform/providers.tf",
+        ".github/dependabot.yml"
+      ],
+      "component": "SharedCICDPipeline",
+      "identity_key": {
+        "component_id": "SharedCICDPipeline",
+        "vulnerability": "CWE-829",
+        "attack_surface": ".github/workflows/hub.yml"
+      }
+    },
+    {
+      "id": "FIND-04",
+      "title": "Databricks workspaces keep public network access enabled next to private endpoints",
+      "severity": "Moderate",
+      "cvss_score": 5.9,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-284",
+      "owasp": "A01:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T12.S",
+        "T12.I",
+        "T15.S"
+      ],
+      "evidence_files": [
+        "stacks/spoke/terraform/main.tf",
+        "stacks/hub/terraform/main.tf"
+      ],
+      "component": "SpokeDatabricksWorkspace",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "vulnerability": "CWE-284",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "FIND-05",
+      "title": "Data lake and CSV storage accounts allow public network access with default Allow",
+      "severity": "Moderate",
+      "cvss_score": 5.7,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-668",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T18.I",
+        "T18.T",
+        "T18.D",
+        "T19.I",
+        "T19.T"
+      ],
+      "evidence_files": [
+        "stacks/spoke/terraform/main.tf"
+      ],
+      "component": "SpokeDataLake",
+      "identity_key": {
+        "component_id": "SpokeDataLake",
+        "vulnerability": "CWE-668",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "FIND-06",
+      "title": "Repository guardrails leave merge and apply approvals weak",
+      "severity": "Moderate",
+      "cvss_score": 5.5,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N",
+      "cwe": "CWE-693",
+      "owasp": "A06:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": [
+        "T04.T",
+        "T04.R",
+        "T06.D",
+        "T07.S"
+      ],
+      "evidence_files": [
+        "bootstrap/terraform/config.yaml",
+        ".github/workflows/hub.yml"
+      ],
+      "component": "GitHubRepository",
+      "identity_key": {
+        "component_id": "GitHubRepository",
+        "vulnerability": "CWE-693",
+        "attack_surface": "bootstrap/terraform/config.yaml"
+      }
+    },
+    {
+      "id": "FIND-07",
+      "title": "Peered VNets are flat: key subnets have no NSG and traffic is forwarded between all spokes",
+      "severity": "Moderate",
+      "cvss_score": 5.4,
+      "cvss_vector": "CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-653",
+      "owasp": "A06:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T13.T",
+        "T20.E",
+        "T21.T"
+      ],
+      "evidence_files": [
+        "stacks/shared/terraform/main.tf",
+        "stacks/hub/terraform/main.tf",
+        "stacks/spoke/terraform/main.tf"
+      ],
+      "component": "SharedSQLVM",
+      "identity_key": {
+        "component_id": "SharedSQLVM",
+        "vulnerability": "CWE-653",
+        "attack_surface": "stacks/shared/terraform/main.tf"
+      }
+    },
+    {
+      "id": "FIND-08",
+      "title": "Cluster and jump box egress via NAT gateways is unrestricted",
+      "severity": "Moderate",
+      "cvss_score": 5.3,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:L/SI:N/SA:N",
+      "cwe": "CWE-668",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "High",
+      "related_threats": [
+        "T15.I",
+        "T20.A"
+      ],
+      "evidence_files": [
+        "stacks/spoke/terraform/main.tf",
+        "stacks/shared/terraform/main.tf"
+      ],
+      "component": "SpokeDatabricksWorkspace",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "vulnerability": "CWE-668",
+        "attack_surface": "stacks/spoke/terraform/main.tf"
+      }
+    },
+    {
+      "id": "FIND-09",
+      "title": "Unreviewable binaries and unpinned tooling feed the developer environment",
+      "severity": "Moderate",
+      "cvss_score": 5.2,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:H/AT:N/PR:L/UI:P/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-494",
+      "owasp": "A08:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T04.T2",
+        "T10.I",
+        "T10.T"
+      ],
+      "evidence_files": [
+        "stacks/databricks_account/config/ngdbc-2.25.13.jar",
+        ".devcontainer/wheels/ign-1.0.26-py3-none-any.whl",
+        ".devcontainer/post-create.sh",
+        ".devcontainer/devcontainer.json"
+      ],
+      "component": "GitHubRepository",
+      "identity_key": {
+        "component_id": "GitHubRepository",
+        "vulnerability": "CWE-494",
+        "attack_surface": "stacks/databricks_account/config/ngdbc-2.25.13.jar"
+      }
+    },
+    {
+      "id": "FIND-10",
+      "title": "Bastion IP connect and tunnelling widen reach to every peered address",
+      "severity": "Moderate",
+      "cvss_score": 5.1,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+      "cwe": "CWE-269",
+      "owasp": "A01:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": [
+        "T13.E"
+      ],
+      "evidence_files": [
+        "stacks/hub/terraform/main.tf"
+      ],
+      "component": "HubBastion",
+      "identity_key": {
+        "component_id": "HubBastion",
+        "vulnerability": "CWE-269",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "FIND-11",
+      "title": "Broad Unity Catalog, workspace and app permissions granted to a single admin group",
+      "severity": "Moderate",
+      "cvss_score": 5.0,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-269",
+      "owasp": "A01:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T03.E",
+        "T12.E",
+        "T15.E",
+        "T16.E",
+        "T16.T",
+        "T17.E",
+        "T17.T"
+      ],
+      "evidence_files": [
+        "stacks/databricks_workspace/config/unity-catalog-permissions/dev/catalog_bronze.json",
+        "stacks/databricks_workspace/terraform/main.tf",
+        "stacks/databricks_app/terraform/tfvars/dev.tfvars",
+        "stacks/databricks_account/config/unity-catalog-permissions/global/metastore.json",
+        "stacks/databricks_workspace/config/unity-catalog-permissions/global/metastore.json",
+        "templates/modules/uc_storage_credential/main.tf",
+        "stacks/spoke/terraform/main.tf"
+      ],
+      "component": "SpokeDatabricksWorkspace",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "vulnerability": "CWE-269",
+        "attack_surface": "stacks/databricks_workspace/config/unity-catalog-permissions/dev/catalog_bronze.json"
+      }
+    },
+    {
+      "id": "FIND-12",
+      "title": "Key Vault secret scope module grants MANAGE to all workspace users",
+      "severity": "Moderate",
+      "cvss_score": 4.9,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-732",
+      "owasp": "A01:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": [
+        "T17.I"
+      ],
+      "evidence_files": [
+        "templates/modules/uc_kv_secret_scope/main.tf",
+        "stacks/databricks_app/terraform/variables.tf",
+        "stacks/databricks_app/terraform/modules/databricks_app/main.tf"
+      ],
+      "component": "DatabricksApp",
+      "identity_key": {
+        "component_id": "DatabricksApp",
+        "vulnerability": "CWE-732",
+        "attack_surface": "templates/modules/uc_kv_secret_scope/main.tf"
+      }
+    },
+    {
+      "id": "FIND-13",
+      "title": "Cluster policies and templates weaken Unity Catalog filtering and disk encryption",
+      "severity": "Moderate",
+      "cvss_score": 4.7,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-693",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": [
+        "T15.T",
+        "T15.D"
+      ],
+      "evidence_files": [
+        "templates/modules/uc_databricks_cluster_policy/main.tf",
+        "stacks/databricks_account/config/clusters/job-cluster-01.json",
+        "user-cluster-tdr-01.json",
+        "stacks/databricks_account/config/pool/pool-job-01.json"
+      ],
+      "component": "SpokeDatabricksWorkspace",
+      "identity_key": {
+        "component_id": "SpokeDatabricksWorkspace",
+        "vulnerability": "CWE-693",
+        "attack_surface": "templates/modules/uc_databricks_cluster_policy/main.tf"
+      }
+    },
+    {
+      "id": "FIND-14",
+      "title": "No diagnostic logging, audit export or alerting is defined for any layer",
+      "severity": "Moderate",
+      "cvss_score": 4.6,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N/E:U",
+      "cwe": "CWE-778",
+      "owasp": "A09:2025",
+      "tier": 2,
+      "effort": "Medium",
+      "related_threats": [
+        "T02.R",
+        "T07.R",
+        "T08.R",
+        "T12.R",
+        "T13.R",
+        "T15.R",
+        "T18.R"
+      ],
+      "evidence_files": [
+        "stacks/hub/terraform/main.tf",
+        "stacks/spoke/terraform/main.tf",
+        "stacks/databricks_workspace/terraform/main.tf"
+      ],
+      "component": "AzureResourceManager",
+      "identity_key": {
+        "component_id": "AzureResourceManager",
+        "vulnerability": "CWE-778",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "FIND-15",
+      "title": "Private DNS resolver address is hard-coded in four places with a single inbound endpoint",
+      "severity": "Low",
+      "cvss_score": 3.4,
+      "cvss_vector": "CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N",
+      "cwe": "CWE-1051",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": [
+        "T14.D",
+        "T14.T"
+      ],
+      "evidence_files": [
+        "stacks/hub/terraform/main.tf",
+        "stacks/spoke/terraform/main.tf",
+        "stacks/databricks_account/terraform/variables.tf"
+      ],
+      "component": "HubPrivateDNSResolver",
+      "identity_key": {
+        "component_id": "HubPrivateDNSResolver",
+        "vulnerability": "CWE-1051",
+        "attack_surface": "stacks/hub/terraform/main.tf"
+      }
+    },
+    {
+      "id": "FIND-16",
+      "title": "Identifiers and a personal email are committed in configuration",
+      "severity": "Low",
+      "cvss_score": 2.1,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:U",
+      "cwe": "CWE-200",
+      "owasp": "A02:2025",
+      "tier": 2,
+      "effort": "Low",
+      "related_threats": [
+        "T04.I"
+      ],
+      "evidence_files": [
+        "stacks/databricks_account/terraform/providers.tf",
+        "stacks/*/terraform/tfvars/dev.tfvars",
+        "stacks/databricks_account/config/clusters/user-cluster-tdr-01.json",
+        "scripts/cleanup-old-uc-objects.sh"
+      ],
+      "component": "GitHubRepository",
+      "identity_key": {
+        "component_id": "GitHubRepository",
+        "vulnerability": "CWE-200",
+        "attack_surface": "stacks/databricks_account/terraform/providers.tf"
+      }
+    },
+    {
+      "id": "FIND-17",
+      "title": "Deploy identity and bootstrap credentials hold unconstrained high privilege",
+      "severity": "Important",
+      "cvss_score": 6.5,
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+      "cwe": "CWE-250",
+      "owasp": "A01:2025",
+      "tier": 3,
+      "effort": "Medium",
+      "related_threats": [
+        "T02.E",
+        "T03.T",
+        "T07.E",
+        "T08.E",
+        "T09.E",
+        "T09.T",
+        "T09.I"
+      ],
+      "evidence_files": [
+        "scripts/setup-github-oidc.ps1",
+        "bootstrap/terraform/README.md",
+        "stacks/databricks_account/terraform/providers.tf"
+      ],
+      "component": "DeployManagedIdentity",
+      "identity_key": {
+        "component_id": "DeployManagedIdentity",
+        "vulnerability": "CWE-250",
+        "attack_surface": "scripts/setup-github-oidc.ps1"
+      }
+    },
+    {
+      "id": "FIND-18",
+      "title": "Legacy Azure DevOps scripts create tenant-root Owner principals and destroy without confirmation",
+      "severity": "Moderate",
+      "cvss_score": 5.5,
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+      "cwe": "CWE-250",
+      "owasp": "A06:2025",
+      "tier": 3,
+      "effort": "Low",
+      "related_threats": [
+        "T11.E",
+        "T11.T",
+        "T11.T2"
+      ],
+      "evidence_files": [
+        "templates/scripts/azp-spn-generator.sh",
+        "templates/scripts/tf-destroy.sh",
+        "templates/scripts/tf-install.sh",
+        "Makefile",
+        "azp-strategy.ps1",
+        "tf-prepare.sh"
+      ],
+      "component": "PlatformScripts",
+      "identity_key": {
+        "component_id": "PlatformScripts",
+        "vulnerability": "CWE-250",
+        "attack_surface": "templates/scripts/azp-spn-generator.sh"
+      }
+    },
+    {
+      "id": "FIND-19",
+      "title": "Generated VM admin passwords sit in state and sensitive outputs",
+      "severity": "Moderate",
+      "cvss_score": 5.0,
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:H/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+      "cwe": "CWE-522",
+      "owasp": "A04:2025",
+      "tier": 3,
+      "effort": "Medium",
+      "related_threats": [
+        "T20.S",
+        "T21.S"
+      ],
+      "evidence_files": [
+        "stacks/shared/terraform/outputs.tf",
+        "stacks/shared/terraform/main.tf",
+        "stacks/shared/terraform/locals.tf"
+      ],
+      "component": "SharedJumpbox",
+      "identity_key": {
+        "component_id": "SharedJumpbox",
+        "vulnerability": "CWE-522",
+        "attack_surface": "stacks/shared/terraform/outputs.tf"
+      }
+    },
+    {
+      "id": "FIND-20",
+      "title": "VM hardening gaps: no encryption at host, no backup and a Developer SQL edition",
+      "severity": "Low",
+      "cvss_score": 2.4,
+      "cvss_vector": "CVSS:4.0/AV:P/AC:L/AT:N/PR:H/UI:N/VC:L/VI:N/VA:L/SC:N/SI:N/SA:N",
+      "cwe": "CWE-311",
+      "owasp": "A04:2025",
+      "tier": 3,
+      "effort": "Low",
+      "related_threats": [
+        "T20.I",
+        "T21.I",
+        "T21.D"
+      ],
+      "evidence_files": [
+        "stacks/shared/terraform/variables.tf",
+        "stacks/shared/terraform/main.tf"
+      ],
+      "component": "SharedSQLVM",
+      "identity_key": {
+        "component_id": "SharedSQLVM",
+        "vulnerability": "CWE-311",
+        "attack_surface": "stacks/shared/terraform/variables.tf"
+      }
+    },
+    {
+      "id": "FIND-21",
+      "title": "Cleanup script force-deletes catalogs with a hard-coded workspace profile",
+      "severity": "Low",
+      "cvss_score": 2.3,
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:A/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N",
+      "cwe": "CWE-754",
+      "owasp": "A10:2025",
+      "tier": 3,
+      "effort": "Low",
+      "related_threats": [
+        "T11.A"
+      ],
+      "evidence_files": [
+        "scripts/cleanup-old-uc-objects.sh"
+      ],
+      "component": "PlatformScripts",
+      "identity_key": {
+        "component_id": "PlatformScripts",
+        "vulnerability": "CWE-754",
+        "attack_surface": "scripts/cleanup-old-uc-objects.sh"
+      }
+    }
+  ],
+  "metrics": {
+    "total_components": 22,
+    "total_boundaries": 6,
+    "total_flows": 35,
+    "total_threats": 70,
+    "total_findings": 21,
+    "threats_by_tier": {
+      "T1": 0,
+      "T2": 51,
+      "T3": 19
+    },
+    "findings_by_tier": {
+      "T1": 0,
+      "T2": 16,
+      "T3": 5
+    },
+    "threats_by_stride": {
+      "S": 7,
+      "T": 18,
+      "R": 8,
+      "I": 13,
+      "D": 6,
+      "E": 15,
+      "A": 3
+    },
+    "findings_by_severity": {
+      "Critical": 0,
+      "Important": 4,
+      "Moderate": 13,
+      "Low": 4
+    }
+  }
+}
