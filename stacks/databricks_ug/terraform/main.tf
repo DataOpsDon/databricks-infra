@@ -20,7 +20,7 @@ module "naming" {
 // Purpose: Creates the databricks_ug resource group to contain all resources in this stack.
 module "resource_group" {
   source           = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version          = "0.2.1"
+  version          = "0.5.0"
   enable_telemetry = var.enable_telemetry
   location         = var.location
   name             = "${module.naming.name.resource_group}-databricks_ug"

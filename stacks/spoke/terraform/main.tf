@@ -21,7 +21,7 @@ module "naming" {
 // Purpose: Creates the spoke resource group to contain all resources in this stack.
 module "resource_group" {
   source           = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version          = "0.2.1"
+  version          = "0.5.0"
   enable_telemetry = var.enable_telemetry
   location         = var.location
   name             = module.naming.resource_group.name
@@ -33,7 +33,7 @@ module "resource_group" {
 // Microsoft.Databricks/workspaces subnet delegation, so no rules are defined here.
 module "network_security_group" {
   source           = "Azure/avm-res-network-networksecuritygroup/azurerm"
-  version          = "0.6.0"
+  version          = "0.7.0"
   enable_telemetry = var.enable_telemetry
   location         = var.location
   parent_id        = module.resource_group.resource_id

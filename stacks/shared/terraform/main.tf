@@ -20,7 +20,7 @@ module "naming" {
 // Purpose: Creates the shared resource group to contain all resources in this stack.
 module "resource_group" {
   source           = "Azure/avm-res-resources-resourcegroup/azurerm"
-  version          = "0.2.1"
+  version          = "0.5.0"
   enable_telemetry = var.enable_telemetry
   location         = var.location
   name             = module.naming.resource_group.name
@@ -107,7 +107,7 @@ module "virtual_network" {
 // state (see the sensitive output `jumpbox_admin_password`).
 module "jumpbox" {
   source              = "Azure/avm-res-compute-virtualmachine/azurerm"
-  version             = "0.21.0"
+  version             = "0.22.1"
   enable_telemetry    = var.enable_telemetry
   location            = var.location
   resource_group_name = module.resource_group.name
@@ -162,7 +162,7 @@ module "jumpbox" {
 // module and kept in Terraform state (see the sensitive output `sql_vm_admin_password`).
 module "sql_vm" {
   source              = "Azure/avm-res-compute-virtualmachine/azurerm"
-  version             = "0.21.0"
+  version             = "0.22.1"
   enable_telemetry    = var.enable_telemetry
   location            = var.location
   resource_group_name = module.resource_group.name
