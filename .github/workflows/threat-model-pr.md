@@ -80,6 +80,21 @@ jobs:
               echo "**PASSED: docs-only change, no threat model needed.**" >> "$S"; echo pass > tm/status; exit 0
             fi
             echo "**FAILED: no tm-findings block was found in this run's PR comment, so the review is incomplete.** Check the agent job log." >> "$S"
+            # Still publish what the agent did say, and show any Critical/Important rows it contains.
+            grep -E '\|[[:space:]]*(Critical|Important)[[:space:]]*\|' tm/comments.txt > tm/candidates.txt || true
+            if [ -s tm/candidates.txt ]; then
+              { echo; echo "Critical/Important rows seen in the agent's comment (unstructured):"; echo; cat tm/candidates.txt; } >> "$S"
+            fi
+            {
+              echo "# Threat model: PR #$PR (INCOMPLETE)"
+              echo
+              echo "- Run: $RUN_URL"
+              echo "- PR: $GITHUB_SERVER_URL/$REPO/pull/$PR"
+              echo "- The agent did not emit the machine-readable findings block, so the gate failed closed."
+              echo
+              echo "## Agent's PR comment"; echo
+              awk '/^<details>/{skip=1} !skip{print} /^<\/details>/{skip=0}' tm/comments.txt | grep -v '^<!-- gh-aw'
+            } > tm/report.md
             exit 0
           fi
 
@@ -144,7 +159,10 @@ jobs:
           set -euo pipefail
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git clone --depth=1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" wiki
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git clone --depth=1 "https://github.com/${REPO}.wiki.git" wiki
           cp tm/report.md "wiki/Threat-Model-PR-${PR}.md"
           cp tm/report.md wiki/Threat-Model-Latest.md
           cd wiki
@@ -155,7 +173,7 @@ jobs:
 
       - name: Upload report artifact
         if: always() && hashFiles('tm/status') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: threat-model-gate-report
           path: tm/
@@ -230,7 +248,9 @@ the session. Do not skip a step because the change looks small.
 
 A workflow step reads your findings to build the job summary and to **fail the run** when unwaived
 Critical or Important findings exist. If it cannot find them the run fails, so this is not optional.
-Put it at the end of your `add_comment` body in Step 6 inside a collapsed block, exactly like this
+**The PR comment is rejected (the run fails) if this block is missing, and it must be in the same
+`add_comment` call; do not call `noop` or any other output after it.** Put it at the end of your
+`add_comment` body in Step 6 inside a collapsed block, exactly like this
 (the fence info string must be `tm-findings`; do NOT use an HTML comment, those are stripped):
 
 <details><summary>Machine-readable findings (used by the gate)</summary>
