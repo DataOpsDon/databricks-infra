@@ -24,7 +24,7 @@ tools:
   github:
     toolsets: [default]
     min-integrity: none
-  bash: ["cat", "ls", "find", "grep", "head", "tail", "wc", "sort", "jq", "git diff", "git log", "git show", "git rev-parse", "git status"]
+  bash: ["mkdir", "cp", "cat", "ls", "find", "grep", "head", "tail", "wc", "sort", "jq", "git diff", "git log", "git show", "git rev-parse", "git status"]
   edit:
   repo-memory:
     wiki: true
@@ -80,11 +80,11 @@ oop` with a one-line explanation and stop.
    workflows, scripts, identity/RBAC, networking, secrets, Unity Catalog permissions), but
    follow data flows into untouched components when they change the risk.
 4. Honour accepted risks in `threat-model/waivers.json`: do not re-raise waived findings.
-5. Do not modify tracked files. Write the complete generated report (all files the skill produces, including `threat-inventory.json` and diagrams) into `threat-model-output/` in the workspace; it is uploaded as a run artifact.
+5. Do not modify tracked files. Write the complete generated report (all files the skill produces, including `threat-inventory.json` and diagrams) into the directory `threat-model-output/` at the workspace root (create it with `mkdir -p`; relative to the repo checkout, not `/tmp`). The workflow uploads it as the `threat-model-report` artifact, so this step is mandatory. Never put the report anywhere else, and verify with `ls threat-model-output/` before continuing.
 
 ## Step 3 – Publish the report to the wiki
 
-Write the full human-readable report as Markdown into the wiki memory folder (see the repo-memory instructions for its path):
+Write the full human-readable report as Markdown into the wiki memory folder `/tmp/gh-aw/repo-memory/default/` (create the files there with exactly these names, not `notes.md`; this is the only way they reach the wiki). Verify with `ls /tmp/gh-aw/repo-memory/default/` afterwards:
 
 - `Threat-Model-Latest.md`: the latest report for `develop`-bound work, overwritten each run, starting with a findings table (ID, severity, STRIDE, component, owner action) and an "Action required" section for Critical/Important findings.
 - `Threat-Model-PR-<number>.md`: the same report for this PR, so history is kept per PR.
@@ -114,6 +114,7 @@ rest into the PR comment). For each issue include:
 
 Never include secrets, tokens or credential values in the comment or issues; reference their
 location only. If there are no new findings to file, only post the PR comment.
+
 
 
 
