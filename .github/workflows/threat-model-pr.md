@@ -75,7 +75,7 @@ jobs:
           awk '/^```tm-findings[[:space:]]*$/{b="";inb=1;next} inb&&/^```[[:space:]]*$/{inb=0;last=b;next} inb{b=b $0 "\n"} END{printf "%s", last}' tm/comments.txt | jq -c . > tm/findings.json 2>/dev/null || : > tm/findings.json
           if ! { [ -s tm/findings.json ] && jq -e '.findings | type == "array"' tm/findings.json >/dev/null 2>&1; }; then
             rm -f tm/findings.json
-            sec=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' | grep -v -E '\.md$|^\.github/ISSUE_TEMPLATE/' | wc -l)
+            sec=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' | { grep -v -E '\.md$|^\.github/ISSUE_TEMPLATE/' || true; } | wc -l)
             if [ "$sec" -eq 0 ]; then
               echo "**PASSED: docs-only change, no threat model needed.**" >> "$S"; echo pass > tm/status; exit 0
             fi
@@ -93,7 +93,7 @@ jobs:
               echo "- The agent did not emit the machine-readable findings block, so the gate failed closed."
               echo
               echo "## Agent's PR comment"; echo
-              awk '/^<details>/{skip=1} !skip{print} /^<\/details>/{skip=0}' tm/comments.txt | grep -v '^<!-- gh-aw'
+              awk '/^<details>/{skip=1} !skip{print} /^<\/details>/{skip=0}' tm/comments.txt | { grep -v '^<!-- gh-aw' || true; }
             } > tm/report.md
             exit 0
           fi
@@ -149,7 +149,7 @@ jobs:
             fi
             echo "## All findings"; echo; table; echo
             echo "## Reviewer notes (from the PR comment)"; echo
-            awk '/^<details>/{skip=1} !skip{print} /^<\/details>/{skip=0}' tm/comments.txt | grep -v '^<!-- gh-aw'
+            awk '/^<details>/{skip=1} !skip{print} /^<\/details>/{skip=0}' tm/comments.txt | { grep -v '^<!-- gh-aw' || true; }
           } > tm/report.md
 
       - name: Checkout base branch (trusted baseline report)
@@ -255,6 +255,7 @@ jobs:
             *) echo "::error title=Threat model::No usable findings were produced, so the review is incomplete. Failing closed."; exit 1 ;;
           esac
 safe-outputs:
+  report-failed-jobs: false
   add-comment:
     max: 1
     hide-older-comments: true
