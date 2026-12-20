@@ -1,0 +1,49 @@
+# COMPARISON ONLY: Dependabot ignores this file (it only reads dependabot.yml).
+#
+# Same scope as dependabot.yml, but split into separate PRs by dependency type:
+#   PR 1: Databricks provider
+#   PR 2: Azure providers (azurerm, azapi, ...)
+#   PR 3: AVM modules
+#   PR 4: anything else in Terraform (catch-all)
+#   PR 5: GitHub Actions
+#
+# A dependency lands in the FIRST group it matches, so order matters.
+# Groups span all the listed directories, so you get one PR per group, not per stack.
+# If a group has nothing out of date that week, no PR is opened for it.
+
+version: 2
+updates:
+  - package-ecosystem: "terraform"
+    directories:
+      - "/stacks/*/terraform"
+      - "/stacks/databricks_app/terraform/modules/*"
+      - "/templates/modules/*"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+    groups:
+      databricks-provider:
+        patterns:
+          - "databricks/databricks"
+      azure-providers:
+        patterns:
+          - "hashicorp/azurerm"
+          - "azure/azapi"
+          - "Azure/azapi"
+          - "hashicorp/azuread"
+      avm-modules:
+        patterns:
+          - "Azure/avm-*"
+      other-terraform:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
