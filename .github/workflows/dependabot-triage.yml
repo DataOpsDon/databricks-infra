@@ -1,0 +1,64 @@
+name: dependabot-triage
+
+# Runs on Dependabot PRs only. It does NOT detect breaking changes itself; it
+# classifies each bump by semver level so a human knows where to look.
+#   major  -> label `major-update` + comment listing which deps need an upgrade-guide read
+#   minor / patch only -> label `safe-bump` (still needs the stack plan checks to pass)
+# The real breaking-change signal is still the terraform plan in the stack workflows.
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  triage:
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Grouped PRs hold many deps, so read the JSON list rather than the single update-type output.
+      - name: Classify updates
+        id: classify
+        env:
+          UPDATES: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          echo "$UPDATES" | jq -r '
+            ["| Dependency | From | To | Level |", "|---|---|---|---|"] +
+            [ .[] | "| `\(.dependencyName)` | \(.prevVersion) | \(.newVersion) | \(.updateType | sub("version-update:semver-"; "")) |" ]
+            | .[]' > table.md
+
+          MAJORS=$(echo "$UPDATES" | jq '[.[] | select(.updateType == "version-update:semver-major")] | length')
+          echo "majors=$MAJORS" >> "$GITHUB_OUTPUT"
+
+      - name: Label and comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          MAJORS: ${{ steps.classify.outputs.majors }}
+        run: |
+          if [ "$MAJORS" -gt 0 ]; then
+            LABEL="major-update"
+            NOTE="**$MAJORS major bump(s).** Read each upgrade guide or changelog before merging, and check the terraform plan for unexpected diffs."
+            gh pr edit "$PR_URL" --remove-label "safe-bump" || true
+          else
+            LABEL="safe-bump"
+            NOTE="Minor and patch only. Still merge only if the stack plan checks are clean."
+            gh pr edit "$PR_URL" --remove-label "major-update" || true
+          fi
+
+          gh label create "$LABEL" --force >/dev/null 2>&1 || true
+          gh pr edit "$PR_URL" --add-label "$LABEL"
+
+          { echo "### Dependabot triage"; echo; echo "$NOTE"; echo; cat table.md; } > comment.md
+          gh pr comment "$PR_URL" --body-file comment.md --edit-last \
+            || gh pr comment "$PR_URL" --body-file comment.md
